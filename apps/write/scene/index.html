@@ -1,32 +1,27 @@
 <!DOCTYPE html>
-<html lang="en" data-palette="violet">
+<html lang="en" data-palette="terracotta">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#141312" />
+  <meta name="theme-color" content="#f7f4ee" />
   <title>Scene · Kindling · Carbon Write</title>
   <link rel="manifest" href="../manifest.json" />
   <style>
     :root {
-      --chrome-bg: #141312;
-      --chrome-rail: #1b1a18;
-      --chrome-hover: #252320;
-      --chrome-ink: #ece8e1;
-      --chrome-muted: #9f988d;
-      --chrome-rule: rgba(236, 232, 225, 0.11);
+      --bg: #f7f4ee;
+      --rail: #f4f0e8;
+      --surface: #fbf9f5;
+      --hover: #ebe5da;
+      --ink: #1d1b18;
+      --muted: #686259;
+      --rule: rgba(29, 27, 24, 0.12);
 
-      /* Kindling signature: warm paper manuscript sheet */
-      --paper: #f6f2ea;
-      --paper-ink: #1d1b18;
-      --paper-muted: #666057;
-      --paper-rule: rgba(29, 27, 24, 0.12);
-      --paper-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
-
-      /* M3 Expressive tonal accents */
-      --accent: #b89cff;
-      --accent-soft: rgba(184, 156, 255, 0.18);
-      --halo: rgba(184, 156, 255, 0.28);
-      --danger: #d94b5e;
+      /* Default matches Kindling terracotta; switchable via M3 Expressive palettes */
+      --accent: #9b3f22;
+      --on-accent: #fbf9f5;
+      --accent-soft: rgba(155, 63, 34, 0.11);
+      --halo: rgba(155, 63, 34, 0.22);
+      --danger: #b53445;
 
       --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
       --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
@@ -35,23 +30,35 @@
 
       --ease-spring: cubic-bezier(0.2, 1.32, 0.32, 1);
       --radius-pill: 999px;
-      --radius-sheet: 24px;
+      --radius-card: 12px;
+    }
+
+    :root[data-palette="violet"] {
+      --accent: #6842b8;
+      --on-accent: #faf8ff;
+      --accent-soft: rgba(104, 66, 184, 0.11);
+      --halo: rgba(104, 66, 184, 0.22);
     }
 
     :root[data-palette="mint"] {
-      --accent: #4ec7a8;
-      --accent-soft: rgba(78, 199, 168, 0.18);
-      --halo: rgba(78, 199, 168, 0.28);
+      --accent: #1d6f5c;
+      --on-accent: #f4fbf9;
+      --accent-soft: rgba(29, 111, 92, 0.11);
+      --halo: rgba(29, 111, 92, 0.22);
     }
+
     :root[data-palette="rose"] {
-      --accent: #e57a9f;
-      --accent-soft: rgba(229, 122, 159, 0.18);
-      --halo: rgba(229, 122, 159, 0.28);
+      --accent: #a6375d;
+      --on-accent: #fff7fa;
+      --accent-soft: rgba(166, 55, 93, 0.11);
+      --halo: rgba(166, 55, 93, 0.22);
     }
+
     :root[data-palette="mono"] {
-      --accent: #d8d4cc;
-      --accent-soft: rgba(216, 212, 204, 0.16);
-      --halo: rgba(216, 212, 204, 0.24);
+      --accent: #252320;
+      --on-accent: #f7f4ee;
+      --accent-soft: rgba(37, 35, 32, 0.1);
+      --halo: rgba(37, 35, 32, 0.2);
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -66,8 +73,8 @@
     html, body {
       margin: 0;
       height: 100%;
-      background: var(--chrome-bg);
-      color: var(--chrome-ink);
+      background: var(--bg);
+      color: var(--ink);
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
     }
@@ -75,351 +82,528 @@
     .app {
       height: 100dvh;
       display: grid;
-      grid-template-rows: 52px minmax(0, 1fr) 36px;
+      grid-template-rows: 64px minmax(0, 1fr) 36px;
       overflow: hidden;
     }
 
-    /* Quiet top bar */
+    /* Editorial light top bar */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 0 16px;
-      background: var(--chrome-rail);
-      border-bottom: 1px solid var(--chrome-rule);
+      gap: 16px;
+      padding: 0 28px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--rule);
     }
 
-    .top-group { display: flex; align-items: center; gap: 8px; }
+    .brand {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      text-decoration: none;
+    }
 
-    .ghost-btn, .nav-link {
+    .topnav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link, .top-btn {
       appearance: none;
       border: 1px solid transparent;
       background: transparent;
-      color: var(--chrome-muted);
+      color: var(--muted);
       text-decoration: none;
-      font: 500 0.82rem/1 var(--font-sans);
-      padding: 7px 12px;
-      border-radius: var(--radius-pill);
+      font: 500 0.86rem/1 var(--font-sans);
+      padding: 8px 13px;
+      border-radius: 8px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: background-color 180ms ease, color 180ms ease, transform 340ms var(--ease-spring);
+      transition: background-color 160ms ease, color 160ms ease, transform 320ms var(--ease-spring);
     }
-    .ghost-btn:hover:not(:disabled), .nav-link:hover {
-      background: var(--chrome-hover);
-      color: var(--chrome-ink);
+    .nav-link:hover, .top-btn:hover:not(:disabled) {
+      background: var(--hover);
+      color: var(--ink);
     }
-    .ghost-btn:active:not(:disabled), .nav-link:active { transform: scale(0.94); }
-    .ghost-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .nav-link:active, .top-btn:active:not(:disabled) { transform: scale(0.95); }
+    .top-btn:disabled { opacity: 0.35; cursor: not-allowed; }
     .nav-link[aria-current="page"] {
+      color: var(--ink);
+      font-weight: 600;
       background: var(--accent-soft);
-      color: var(--chrome-ink);
-      border-color: var(--halo);
     }
 
-    .swatches { display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; }
+    .cta-pill {
+      background: var(--rail);
+      border: 1px solid var(--rule);
+      color: var(--ink);
+      font: 500 0.86rem/1 var(--font-sans);
+      padding: 9px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 320ms var(--ease-spring), background-color 160ms ease;
+    }
+    .cta-pill:hover { background: var(--hover); transform: translateY(-1px); }
+    .cta-pill:active { transform: scale(0.95); }
+
+    .swatches { display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; }
     .swatch {
       width: 14px;
       height: 14px;
       border-radius: 50%;
       border: 1.5px solid transparent;
       cursor: pointer;
-      transition: transform 340ms var(--ease-spring), box-shadow 200ms ease;
+      transition: transform 320ms var(--ease-spring), box-shadow 180ms ease;
     }
-    .swatch[data-set="violet"] { background: #b89cff; }
-    .swatch[data-set="mint"] { background: #4ec7a8; }
-    .swatch[data-set="rose"] { background: #e57a9f; }
-    .swatch[data-set="mono"] { background: #d8d4cc; }
+    .swatch[data-set="terracotta"] { background: #9b3f22; }
+    .swatch[data-set="violet"] { background: #6842b8; }
+    .swatch[data-set="mint"] { background: #1d6f5c; }
+    .swatch[data-set="rose"] { background: #a6375d; }
+    .swatch[data-set="mono"] { background: #252320; }
     .swatch[aria-pressed="true"] {
-      border-color: var(--chrome-ink);
+      border-color: var(--ink);
       box-shadow: 0 0 0 3px var(--halo);
       transform: scale(1.15);
     }
 
     /* 3-pane Kindling body */
-    .body-grid {
+    .workspace {
       display: grid;
-      grid-template-columns: 244px minmax(0, 1fr) 280px;
+      grid-template-columns: 270px minmax(0, 1fr) 310px;
       min-height: 0;
     }
-    .body-grid.left-collapsed { grid-template-columns: 0 minmax(0, 1fr) 280px; }
-    .body-grid.right-collapsed { grid-template-columns: 244px minmax(0, 1fr) 0; }
-    .body-grid.left-collapsed.right-collapsed { grid-template-columns: 0 minmax(0, 1fr) 0; }
+    .workspace.left-collapsed { grid-template-columns: 0 minmax(0, 1fr) 310px; }
+    .workspace.right-collapsed { grid-template-columns: 270px minmax(0, 1fr) 0; }
+    .workspace.left-collapsed.right-collapsed { grid-template-columns: 0 minmax(0, 1fr) 0; }
 
-    @media (max-width: 980px) {
-      .body-grid { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
-      .binder, .inspector { display: none; }
+    @media (max-width: 1020px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+      .binder, .refs { display: none; }
     }
 
-    .binder, .inspector {
-      background: var(--chrome-rail);
+    .binder {
+      background: var(--rail);
+      border-right: 1px solid var(--rule);
       overflow-y: auto;
-      overflow-x: hidden;
-      transition: opacity 180ms ease;
+      padding: 20px 14px;
     }
-    .binder { border-right: 1px solid var(--chrome-rule); padding: 14px 10px; }
-    .inspector { border-left: 1px solid var(--chrome-rule); padding: 18px 16px; display: grid; align-content: start; gap: 22px; }
-    .body-grid.left-collapsed .binder,
-    .body-grid.right-collapsed .inspector { opacity: 0; pointer-events: none; padding: 0; border: 0; }
+    .refs {
+      background: var(--rail);
+      border-left: 1px solid var(--rule);
+      overflow-y: auto;
+      padding: 20px 18px;
+      display: grid;
+      align-content: start;
+      gap: 16px;
+    }
+    .workspace.left-collapsed .binder,
+    .workspace.right-collapsed .refs { opacity: 0; pointer-events: none; padding: 0; border: 0; }
 
-    .pane-label {
-      font-size: 0.7rem;
-      font-weight: 600;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: var(--chrome-muted);
-      padding: 4px 10px 8px;
+    .binder-header {
       display: flex;
+      align-items: baseline;
       justify-content: space-between;
-      align-items: center;
+      padding: 0 8px 6px;
+    }
+    .binder-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    .binder-words {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
     }
 
-    .scene-item {
+    .chapter-group { margin-top: 12px; }
+    .chapter-row {
       width: 100%;
-      text-align: left;
       appearance: none;
       border: 0;
       background: transparent;
-      color: var(--chrome-muted);
-      padding: 9px 12px;
-      border-radius: 12px;
-      cursor: pointer;
-      display: grid;
-      gap: 2px;
-      transition: background-color 180ms ease, color 180ms ease, transform 300ms var(--ease-spring);
-    }
-    .scene-item:hover { background: var(--chrome-hover); color: var(--chrome-ink); }
-    .scene-item:active { transform: scale(0.98); }
-    .scene-item[aria-current="true"] {
-      background: var(--accent-soft);
-      color: var(--chrome-ink);
-      box-shadow: inset 2px 0 0 var(--accent);
-    }
-    .scene-item-title { font-size: 0.86rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .scene-item-meta { font-size: 0.72rem; color: var(--chrome-muted); font-family: var(--font-mono); }
-
-    /* Center manuscript desk */
-    .desk {
-      overflow-y: auto;
-      padding: clamp(20px, 4vw, 48px) clamp(14px, 3vw, 32px) 96px;
+      color: var(--ink);
       display: flex;
-      justify-content: center;
-      background:
-        radial-gradient(640px 280px at 50% 0%, var(--accent-soft), transparent 70%),
-        var(--chrome-bg);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font: 600 0.88rem/1.2 var(--font-sans);
     }
+    .chapter-row:hover { background: var(--hover); }
+    .chapter-count { font-weight: 400; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 
-    .sheet {
+    .scene-tree { display: grid; gap: 2px; margin-top: 2px; }
+    .scene-row {
       width: 100%;
-      max-width: 740px;
-      min-height: calc(100% - 16px);
-      background: var(--paper);
-      color: var(--paper-ink);
-      border-radius: var(--radius-sheet);
-      box-shadow: var(--paper-shadow);
-      padding: clamp(32px, 6vw, 64px) clamp(24px, 6vw, 72px);
-      display: grid;
-      align-content: start;
-      gap: 18px;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      font: 500 0.88rem/1.25 var(--font-sans);
+      transition: background-color 150ms ease, transform 300ms var(--ease-spring);
+    }
+    .scene-row:hover:not([aria-current="true"]) { background: var(--hover); }
+    .scene-row:active { transform: scale(0.98); }
+    .scene-row[aria-current="true"] {
+      background: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600;
+    }
+    .scene-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .scene-row-words { flex: 0 0 auto; font-size: 0.8rem; opacity: 0.88; font-variant-numeric: tabular-nums; }
+
+    /* Center document column */
+    .doc-pane {
+      background: var(--surface);
+      overflow-y: auto;
+      padding: 20px clamp(20px, 4vw, 52px) 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
     }
 
-    .sheet-title {
+    .doc-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--rule);
+      background: var(--rail);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--rail);
+      border: 1px solid var(--rule);
+      gap: 2px;
+    }
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font: 500 0.84rem/1 var(--font-sans);
+      padding: 8px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 180ms ease, color 180ms ease, transform 320ms var(--ease-spring);
+    }
+    .seg-btn:active { transform: scale(0.95); }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--on-accent);
+      font-weight: 600;
+    }
+
+    .doc-inner {
+      width: 100%;
+      max-width: 680px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .eyebrow-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .eyebrow-input {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: 500 0.9rem var(--font-sans);
+      outline: none;
+      width: 180px;
+      border-bottom: 1px dashed transparent;
+    }
+    .eyebrow-input:focus { border-bottom-color: var(--rule); color: var(--ink); }
+
+    .doc-title {
       width: 100%;
       border: 0;
       background: transparent;
-      color: var(--paper-ink);
-      font: 600 clamp(1.85rem, 3.4vw, 2.55rem)/1.15 var(--font-display);
-      letter-spacing: -0.02em;
+      color: var(--ink);
+      font: 600 clamp(2.1rem, 4.2vw, 3.1rem)/1.1 var(--font-display);
+      letter-spacing: -0.025em;
       outline: none;
       padding: 0;
     }
-    .sheet-title::placeholder { color: rgba(29, 27, 24, 0.32); }
 
-    .sheet-byline {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      align-items: center;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--paper-rule);
-      font-size: 0.82rem;
-      color: var(--paper-muted);
-    }
-    .inline-field {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .inline-field input {
+    .section-rule {
       border: 0;
-      background: transparent;
-      color: var(--paper-ink);
-      font: 500 0.82rem var(--font-sans);
-      border-bottom: 1px dashed rgba(29, 27, 24, 0.25);
-      padding: 2px 4px;
-      outline: none;
-      width: 120px;
+      border-top: 1px solid var(--rule);
+      margin: 8px 0 4px;
     }
-    .inline-field input:focus { border-bottom-color: var(--paper-ink); }
-    .inline-field input.num { width: 64px; font-family: var(--font-mono); }
 
-    .prose {
+    .sub-label {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .synopsis-input {
       width: 100%;
-      min-height: 56vh;
       border: 0;
       resize: none;
       background: transparent;
-      color: var(--paper-ink);
-      font: 400 1.16rem/1.82 var(--font-serif);
+      color: var(--muted);
+      font: italic 1.02rem/1.6 var(--font-serif);
       outline: none;
-      padding: 4px 0;
+      padding: 0;
+      min-height: 54px;
     }
-    .prose::placeholder { color: rgba(29, 27, 24, 0.34); }
 
-    /* Right inspector: quiet Kindling rails */
-    .insp-block { display: grid; gap: 10px; }
-    .insp-title {
-      margin: 0;
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      color: var(--chrome-muted);
-      font-weight: 600;
-    }
-    .meter-row { display: flex; justify-content: space-between; font-size: 0.8rem; font-family: var(--font-mono); }
-    .meter-track { height: 5px; border-radius: 999px; background: rgba(236, 232, 225, 0.1); overflow: hidden; }
-    .meter-fill { height: 100%; width: 0%; background: var(--accent); transition: width 420ms var(--ease-spring); }
-    .meter-fill.over { background: var(--danger); }
-
-    .ref-list { display: flex; flex-wrap: wrap; gap: 6px; }
-    .ref-tag {
-      font-size: 0.76rem;
-      padding: 4px 10px;
-      border-radius: var(--radius-pill);
-      background: var(--chrome-hover);
-      color: var(--chrome-ink);
-    }
-    .ref-tag em { font-style: normal; color: var(--accent); margin-left: 5px; font-family: var(--font-mono); font-size: 0.7rem; }
-
-    .insp-actions { display: grid; gap: 6px; }
-    .insp-btn {
+    .prose-editor {
       width: 100%;
-      justify-content: flex-start;
-      border: 1px solid var(--chrome-rule);
+      min-height: 44vh;
+      border: 0;
+      resize: none;
       background: transparent;
-      color: var(--chrome-ink);
-      padding: 8px 12px;
-      border-radius: 12px;
-      font: 500 0.8rem/1 var(--font-sans);
-      cursor: pointer;
-      transition: background-color 160ms ease, transform 300ms var(--ease-spring);
+      color: var(--ink);
+      font: 400 1.12rem/1.8 var(--font-serif);
+      outline: none;
+      padding: 0;
     }
-    .insp-btn:hover { background: var(--chrome-hover); }
-    .insp-btn:active { transform: scale(0.98); }
-    .insp-btn.danger { color: #f28b99; border-color: rgba(217, 75, 94, 0.25); }
 
-    /* Bottom Kindling status bar */
+    .beats-summary {
+      padding: 18px 20px;
+      border-radius: var(--radius-card);
+      background: var(--rail);
+      border: 1px solid var(--rule);
+      display: grid;
+      gap: 10px;
+    }
+    .beats-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .beats-meta strong { color: var(--ink); font-weight: 600; }
+
+    /* Right References column */
+    .refs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .refs-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 500;
+    }
+    .refs-sub {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .ref-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .ref-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 1rem;
+    }
+    .ref-card-body {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 0.94rem;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+    .ref-attrs {
+      display: grid;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--rule);
+      font-size: 0.82rem;
+    }
+    .ref-attr {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ref-attr span:first-child { color: var(--muted); }
+    .ref-attr span:last-child { color: var(--ink); font-weight: 500; text-align: right; }
+
+    .util-list { display: grid; gap: 6px; padding-top: 6px; }
+    .util-btn {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font: 500 0.8rem/1 var(--font-sans);
+      text-align: left;
+      cursor: pointer;
+    }
+    .util-btn:hover { background: var(--hover); }
+    .util-btn.danger { color: var(--danger); }
+
+    /* Bottom editorial caption bar */
     .statusbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 0 16px;
-      background: var(--chrome-rail);
-      border-top: 1px solid var(--chrome-rule);
-      font-size: 0.75rem;
-      color: var(--chrome-muted);
-      font-family: var(--font-mono);
+      padding: 0 24px;
+      background: var(--bg);
+      border-top: 1px solid var(--rule);
+      font-size: 0.78rem;
+      color: var(--muted);
     }
-    .status-left, .status-right { display: flex; align-items: center; gap: 14px; }
-    .pulse-text { color: var(--chrome-ink); transition: opacity 200ms ease; }
-
+    .status-mono { font-family: var(--font-mono); font-size: 0.73rem; }
     .hidden-input { display: none; }
   </style>
 </head>
 <body>
   <div class="app">
     <header class="topbar">
-      <div class="top-group">
-        <button id="toggleBinder" class="ghost-btn" type="button" title="Toggle Binder">Binder</button>
-        <a class="nav-link" href="../index.html">Carbon Write</a>
-        <nav class="top-group" aria-label="Tools">
-          <a class="nav-link" href="./index.html" aria-current="page">Scene</a>
-          <a class="nav-link" href="../beat/index.html">Beat</a>
-          <a class="nav-link" href="../cut/index.html">Cut</a>
-        </nav>
-      </div>
+      <a class="brand" href="../index.html">kindling</a>
 
-      <div class="top-group">
-        <button id="newSceneBtn" class="ghost-btn" type="button">+ Scene</button>
-        <button id="undoBtn" class="ghost-btn" type="button" disabled>Undo</button>
-        <button id="redoBtn" class="ghost-btn" type="button" disabled>Redo</button>
-        <button id="sendToCutBtn" class="ghost-btn" type="button">Send to Cut</button>
-        <div class="swatches" role="group" aria-label="Accent">
-          <button class="swatch" data-set="violet" aria-pressed="true" title="Violet"></button>
+      <nav class="topnav" aria-label="Workspace navigation">
+        <a class="nav-link" href="./index.html" aria-current="page">Scene</a>
+        <a class="nav-link" href="../beat/index.html">Beat</a>
+        <a class="nav-link" href="../cut/index.html">Cut</a>
+        <button id="newSceneBtn" class="top-btn" type="button">+ Scene</button>
+        <button id="undoBtn" class="top-btn" type="button" disabled>Undo</button>
+        <button id="redoBtn" class="top-btn" type="button" disabled>Redo</button>
+        <button id="sendToCutBtn" class="top-btn" type="button">Send to Cut</button>
+        <button id="exportMdBtn" class="top-btn" type="button">.md</button>
+        <button id="exportJsonBtn" class="top-btn" type="button">.json</button>
+        <div class="swatches" role="group" aria-label="Accent palette">
+          <button class="swatch" data-set="terracotta" aria-pressed="true" title="Terracotta"></button>
+          <button class="swatch" data-set="violet" aria-pressed="false" title="Violet"></button>
           <button class="swatch" data-set="mint" aria-pressed="false" title="Mint"></button>
           <button class="swatch" data-set="rose" aria-pressed="false" title="Rose"></button>
           <button class="swatch" data-set="mono" aria-pressed="false" title="Mono"></button>
         </div>
-        <button id="toggleInspector" class="ghost-btn" type="button" title="Toggle Inspector">Notes</button>
-      </div>
+      </nav>
+
+      <button id="togglePanesBtn" class="cta-pill" type="button">Panes</button>
     </header>
 
-    <div id="bodyGrid" class="body-grid">
+    <div id="workspace" class="workspace">
       <aside class="binder" aria-label="Manuscript binder">
-        <div class="pane-label"><span>Scenes</span><span id="binderCount">0</span></div>
-        <div id="sceneList"></div>
+        <div class="binder-header">
+          <h2 id="bookTitle" class="binder-title">The Letter</h2>
+          <span id="projectWords" class="binder-words">0 project words</span>
+        </div>
+        <div id="binderTree"></div>
       </aside>
 
-      <main class="desk">
-        <article class="sheet">
-          <input id="sceneTitle" class="sheet-title" type="text" placeholder="Untitled Scene" aria-label="Scene title" />
-          <div class="sheet-byline">
-            <label class="inline-field">POV <input id="povInput" type="text" placeholder="Character" /></label>
-            <label class="inline-field">Tags <input id="tagsInput" type="text" placeholder="tension, rain" /></label>
-            <label class="inline-field">Budget <input id="budgetInput" class="num" type="number" min="50" max="25000" step="50" /></label>
+      <main class="doc-pane">
+        <div class="doc-toolbar">
+          <span id="modeBadge" class="mode-pill">Local-first · write_scene_v01</span>
+          <div class="segmented" role="group" aria-label="View mode">
+            <button id="modeBeats" class="seg-btn" type="button" aria-pressed="true">Beats</button>
+            <button id="modePage" class="seg-btn" type="button" aria-pressed="false">Page</button>
           </div>
-          <textarea id="sceneBody" class="prose" placeholder="Begin drafting… use [[Character|rel]] for inline references, or select a passage and choose Send to Cut."></textarea>
-        </article>
+        </div>
+
+        <div class="doc-inner">
+          <div class="eyebrow-row">
+            <span>Chapter ·</span>
+            <input id="chapterInput" class="eyebrow-input" type="text" placeholder="Chapter" aria-label="Chapter name" />
+            <span>· POV</span>
+            <input id="povInput" class="eyebrow-input" style="width:120px;" type="text" placeholder="Character" aria-label="POV" />
+          </div>
+
+          <input id="sceneTitle" class="doc-title" type="text" placeholder="Untitled Scene" aria-label="Scene title" />
+
+          <hr class="section-rule" />
+
+          <h2 class="sub-label">Synopsis</h2>
+          <textarea id="synopsisInput" class="synopsis-input" placeholder="A one-sentence premise for this scene…"></textarea>
+
+          <div id="beatsPanel" class="beats-summary">
+            <div class="beats-meta">
+              <span>Scene: <strong id="sceneWords">0 words</strong></span>
+              <span>Chapter: <strong id="chapterWords">0 words</strong></span>
+              <span>Project: <strong id="projectWordsInline">0 words</strong></span>
+              <span>Budget: <strong id="budgetReadout">1200</strong></span>
+            </div>
+            <div id="linkSummary" class="refs-sub">Inline links: none</div>
+          </div>
+
+          <textarea id="sceneBody" class="prose-editor" placeholder="Write the scene. Use [[Character|role]] to link references in the right rail."></textarea>
+        </div>
       </main>
 
-      <aside class="inspector" aria-label="Scene references and actions">
-        <section class="insp-block">
-          <h2 class="insp-title">Pacing Budget</h2>
-          <div class="meter-row"><span id="budgetText">0 / 1200</span><span id="readTime">~0m</span></div>
-          <div class="meter-track"><div id="budgetFill" class="meter-fill"></div></div>
-        </section>
+      <aside class="refs" aria-label="References">
+        <div class="refs-head">
+          <h2 class="refs-title">References</h2>
+        </div>
+        <p class="refs-sub">Linked to this scene</p>
+        <div id="refCards"></div>
 
-        <section class="insp-block">
-          <h2 class="insp-title">References</h2>
-          <div id="refChips" class="ref-list"><span style="font-size:0.78rem;color:var(--chrome-muted);">No [[links]] yet.</span></div>
-        </section>
-
-        <section class="insp-block">
-          <h2 class="insp-title">Snapshot &amp; Recovery</h2>
-          <div class="insp-actions">
-            <button id="exportMdBtn" class="insp-btn" type="button">Export Markdown (.md)</button>
-            <button id="exportJsonBtn" class="insp-btn" type="button">Export Snapshot (.json)</button>
-            <button id="importBtn" class="insp-btn" type="button">Import Snapshot / Markdown</button>
-            <input id="importFile" class="hidden-input" type="file" accept=".json,.md,.txt" />
-            <button id="deleteSceneBtn" class="insp-btn danger" type="button">Tombstone Scene</button>
-            <button id="recoverBtn" class="insp-btn danger" type="button">Hard Recover / Flush</button>
-          </div>
-        </section>
+        <div class="util-list">
+          <button id="importBtn" class="util-btn" type="button">Import Snapshot / Markdown</button>
+          <input id="importFile" class="hidden-input" type="file" accept=".json,.md,.txt" />
+          <button id="deleteSceneBtn" class="util-btn danger" type="button">Tombstone Scene</button>
+          <button id="recoverBtn" class="util-btn danger" type="button">Hard Recover / Flush</button>
+        </div>
       </aside>
     </div>
 
     <footer class="statusbar">
-      <div class="status-left">
-        <span id="pulseText" class="pulse-text">Ready</span>
-        <span id="storageInfo">write_scene_v01 · v0</span>
-      </div>
-      <div class="status-right">
-        <span id="sceneWords">0 words</span>
-        <span id="totalWords">0 total</span>
-      </div>
+      <span id="statusCaption">A sample scene from <em>The Letter</em>. Your outline stays with the words it becomes.</span>
+      <span id="statusMeta" class="status-mono">v0 · ready</span>
     </footer>
   </div>
 
@@ -430,13 +614,15 @@
       const DB_NAME = "carbon_write_db_v01";
       const STORE_NAME = "snapshots";
 
-      const pulseEl = document.getElementById("pulseText");
-      let pulseTimer = null;
+      const captionEl = document.getElementById("statusCaption");
+      let captionTimer = null;
       function pulse(msg) {
         try {
-          pulseEl.textContent = msg;
-          clearTimeout(pulseTimer);
-          pulseTimer = setTimeout(() => { pulseEl.textContent = "Saved"; }, 2200);
+          captionEl.textContent = msg;
+          clearTimeout(captionTimer);
+          captionTimer = setTimeout(() => {
+            captionEl.innerHTML = 'A sample scene from <em>The Letter</em>. Your outline stays with the words it becomes.';
+          }, 2400);
         } catch (_) {}
       }
 
@@ -445,30 +631,64 @@
       }
 
       function defaultSnapshot() {
-        const id = makeId();
+        const id1 = "scn_cliff";
+        const id2 = "scn_seventh";
+        const id3 = "scn_stones";
+        const id4 = "scn_keeper";
         return {
           suite: "write",
           tool: "scene",
-          id,
-          title: "Chapter I · Cold Open",
+          id: "book_letter",
+          title: "The Letter",
           updatedAt: new Date().toISOString(),
           payload: {
             version: 1,
-            palette: "violet",
-            activeId: id,
+            palette: "terracotta",
+            viewMode: "beats",
+            activeId: id1,
             scenes: {
-              [id]: {
-                id,
-                title: "Chapter I · Cold Open",
-                pov: "Rei",
-                tags: ["rain", "opening"],
+              [id1]: {
+                id: id1,
+                chapter: "The Letter",
+                title: "On the Cliff",
+                pov: "Eleanor Blackwood",
                 budget: 1200,
-                body: "The rain tapped against the stairwell glass like a metronome. [[Natsuki|ally]] waited on the landing with the ledger folded inside her coat.",
-                tombstone: false,
-                updatedAt: new Date().toISOString()
+                synopsis: "Eleanor discovers a mysterious letter revealing her father may not be who he claims.",
+                body: "[[Eleanor Blackwood|Protagonist]] stood at the edge of Kestrel Point with the wax seal still warm against her palm. The wind carried salt up from the cove, and for the first time the lighthouse beam felt like a warning rather than a welcome.",
+                tombstone: false
+              },
+              [id2]: {
+                id: id2,
+                chapter: "The Letter",
+                title: "The Seventh Step",
+                pov: "Eleanor Blackwood",
+                budget: 1000,
+                synopsis: "Counting the loose stones beneath the boathouse.",
+                body: "Down by the tide line, the seventh step gave a hollow answer.",
+                tombstone: false
+              },
+              [id3]: {
+                id: id3,
+                chapter: "What the Stones Kept",
+                title: "Low Tide Ledger",
+                pov: "Eleanor Blackwood",
+                budget: 900,
+                synopsis: "An old harbor manifest resurfaces.",
+                body: "Ink faded to rust along the margin.",
+                tombstone: false
+              },
+              [id4]: {
+                id: id4,
+                chapter: "The Keeper's Lamp",
+                title: "First Watch",
+                pov: "Eleanor Blackwood",
+                budget: 1200,
+                synopsis: "Unlit scene.",
+                body: "",
+                tombstone: false
               }
             },
-            order: [id]
+            order: [id1, id2, id3, id4]
           }
         };
       }
@@ -525,8 +745,8 @@
       let state = defaultSnapshot();
       const undoStack = [];
       const redoStack = [];
-
       const clone = () => JSON.parse(JSON.stringify(state));
+
       function pushUndo() {
         undoStack.push(clone());
         if (undoStack.length > 40) undoStack.shift();
@@ -544,19 +764,20 @@
           state.payload.version = (state.payload.version || 0) + 1;
           writeLsAtomic(STORAGE_KEY, state);
           await idbPut(STORAGE_KEY, state);
-          document.getElementById("storageInfo").textContent = `${STORAGE_KEY} · v${state.payload.version}`;
+          document.getElementById("statusMeta").textContent = `v${state.payload.version} · ${STORAGE_KEY}`;
           pulse(msg);
-        } catch (err) {
-          pulse("Storage error: " + err.message);
-        }
+        } catch (err) { pulse("Storage error: " + err.message); }
       }
+
+      const countWords = s => (s || "").trim().split(/\s+/).filter(Boolean).length;
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
       function activeScene() {
         const p = state.payload;
         const live = p.order.filter(id => p.scenes[id] && !p.scenes[id].tombstone);
         if (!live.length) {
           const id = makeId();
-          p.scenes[id] = { id, title: "Untitled Scene", pov: "", tags: [], budget: 1200, body: "", tombstone: false, updatedAt: new Date().toISOString() };
+          p.scenes[id] = { id, chapter: "The Letter", title: "Untitled Scene", pov: "", budget: 1200, synopsis: "", body: "", tombstone: false };
           p.order.push(id);
           p.activeId = id;
         } else if (!p.scenes[p.activeId] || p.scenes[p.activeId].tombstone) {
@@ -565,72 +786,101 @@
         return p.scenes[p.activeId];
       }
 
-      const countWords = s => (s || "").trim().split(/\s+/).filter(Boolean).length;
-
       function extractLinks(text) {
         const out = [];
         const re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
         let m;
-        while ((m = re.exec(text)) !== null) out.push({ title: m[1].trim(), rel: (m[2] || "ref").trim() });
+        while ((m = re.exec(text)) !== null) out.push({ name: m[1].trim(), role: (m[2] || "Reference").trim() });
         return out;
       }
 
       function render() {
         const p = state.payload;
-        const palette = p.palette || "violet";
+        const palette = p.palette || "terracotta";
         document.documentElement.setAttribute("data-palette", palette);
         document.querySelectorAll(".swatch").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.set === palette)));
 
-        const liveScenes = p.order.map(id => p.scenes[id]).filter(sc => sc && !sc.tombstone);
-        document.getElementById("binderCount").textContent = String(liveScenes.length);
+        const live = p.order.map(id => p.scenes[id]).filter(sc => sc && !sc.tombstone);
+        const sc = activeScene();
 
-        const listEl = document.getElementById("sceneList");
-        listEl.innerHTML = "";
-        let totalW = 0;
-        for (const sc of liveScenes) {
-          const w = countWords(sc.body);
-          totalW += w;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "scene-item";
-          btn.setAttribute("aria-current", String(sc.id === p.activeId));
-          btn.innerHTML = `<span class="scene-item-title">${esc(sc.title || "Untitled")}</span><span class="scene-item-meta">${w}w${sc.pov ? " · " + esc(sc.pov) : ""}</span>`;
-          btn.addEventListener("click", () => { p.activeId = sc.id; render(); persist("Switched scene"); });
-          listEl.appendChild(btn);
+        // Group binder by chapter
+        const chapters = new Map();
+        let totalWords = 0;
+        for (const item of live) {
+          const ch = item.chapter || "Untitled Chapter";
+          const w = countWords(item.body);
+          totalWords += w;
+          if (!chapters.has(ch)) chapters.set(ch, { words: 0, scenes: [] });
+          const g = chapters.get(ch);
+          g.words += w;
+          g.scenes.push({ item, words: w });
         }
 
-        const sc = activeScene();
-        document.getElementById("sceneTitle").value = sc.title || "";
+        document.getElementById("projectWords").textContent = `${totalWords} project words`;
+        document.getElementById("projectWordsInline").textContent = `${totalWords} words`;
+
+        const treeEl = document.getElementById("binderTree");
+        treeEl.innerHTML = "";
+        for (const [chName, g] of chapters.entries()) {
+          const wrap = document.createElement("div");
+          wrap.className = "chapter-group";
+          wrap.innerHTML = `<div class="chapter-row"><span>▾ ${esc(chName)}</span><span class="chapter-count">${g.words} words</span></div>`;
+          const list = document.createElement("div");
+          list.className = "scene-tree";
+          for (const { item, words } of g.scenes) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "scene-row";
+            btn.setAttribute("aria-current", String(item.id === sc.id));
+            btn.innerHTML = `<span class="scene-row-title">${esc(item.title || "Untitled")}</span><span class="scene-row-words">${words} words</span>`;
+            btn.addEventListener("click", () => { p.activeId = item.id; render(); persist("Switched scene"); });
+            list.appendChild(btn);
+          }
+          wrap.appendChild(list);
+          treeEl.appendChild(wrap);
+        }
+
+        const isBeats = (p.viewMode || "beats") === "beats";
+        document.getElementById("modeBeats").setAttribute("aria-pressed", String(isBeats));
+        document.getElementById("modePage").setAttribute("aria-pressed", String(!isBeats));
+        document.getElementById("beatsPanel").style.display = isBeats ? "grid" : "none";
+
+        document.getElementById("chapterInput").value = sc.chapter || "";
         document.getElementById("povInput").value = sc.pov || "";
-        document.getElementById("tagsInput").value = (sc.tags || []).join(", ");
-        document.getElementById("budgetInput").value = sc.budget || 1200;
+        document.getElementById("sceneTitle").value = sc.title || "";
+        document.getElementById("synopsisInput").value = sc.synopsis || "";
         document.getElementById("sceneBody").value = sc.body || "";
 
-        const w = countWords(sc.body);
-        const budget = Math.max(50, Number(sc.budget) || 1200);
-        const pct = Math.min(100, (w / budget) * 100);
-        const over = w > budget;
-
-        document.getElementById("budgetText").textContent = `${w} / ${budget}`;
-        document.getElementById("readTime").textContent = `~${Math.max(1, Math.round(w / 220))}m`;
-        const fill = document.getElementById("budgetFill");
-        fill.style.width = `${pct}%`;
-        fill.classList.toggle("over", over);
-
-        document.getElementById("sceneWords").textContent = `${w} words`;
-        document.getElementById("totalWords").textContent = `${totalW} total`;
-        document.getElementById("storageInfo").textContent = `${STORAGE_KEY} · v${p.version || 1}`;
+        const scWords = countWords(sc.body);
+        const chWords = (chapters.get(sc.chapter || "Untitled Chapter") || { words: scWords }).words;
+        document.getElementById("sceneWords").textContent = `${scWords} words`;
+        document.getElementById("chapterWords").textContent = `${chWords} words`;
+        document.getElementById("budgetReadout").textContent = `${scWords} / ${sc.budget || 1200}`;
 
         const links = extractLinks(sc.body || "");
-        const refEl = document.getElementById("refChips");
-        refEl.innerHTML = links.length
-          ? links.map(l => `<span class="ref-tag">${esc(l.title)}<em>${esc(l.rel)}</em></span>`).join("")
-          : `<span style="font-size:0.78rem;color:var(--chrome-muted);">No [[links]] yet.</span>`;
+        document.getElementById("linkSummary").textContent = links.length
+          ? `Inline links: ${links.map(l => `${l.name} (${l.role})`).join(", ")}`
+          : "Inline links: none";
 
+        const refsEl = document.getElementById("refCards");
+        if (!links.length) {
+          refsEl.innerHTML = `<div class="ref-card"><p class="ref-card-body">Add <code>[[Name|Role]]</code> in the scene to pin reference cards here.</p></div>`;
+        } else {
+          refsEl.innerHTML = links.map(l => `
+            <article class="ref-card">
+              <div class="ref-card-head"><span>${esc(l.name)}</span></div>
+              <p class="ref-card-body">Referenced in <em>${esc(sc.title || "this scene")}</em>. Drafts and notes stay local-first.</p>
+              <div class="ref-attrs">
+                <div class="ref-attr"><span>Role</span><span>${esc(l.role)}</span></div>
+                <div class="ref-attr"><span>Scene</span><span>${esc(sc.title || "Untitled")}</span></div>
+              </div>
+            </article>
+          `).join("");
+        }
+
+        document.getElementById("statusMeta").textContent = `v${p.version || 1} · ${STORAGE_KEY}`;
         syncUndo();
       }
-
-      const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
       function sendToCut() {
         try {
@@ -669,21 +919,26 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
 
-      // Panes
-      const grid = document.getElementById("bodyGrid");
-      document.getElementById("toggleBinder").addEventListener("click", () => grid.classList.toggle("left-collapsed"));
-      document.getElementById("toggleInspector").addEventListener("click", () => grid.classList.toggle("right-collapsed"));
+      // Panes toggle
+      const ws = document.getElementById("workspace");
+      let paneStep = 0;
+      document.getElementById("togglePanesBtn").addEventListener("click", () => {
+        paneStep = (paneStep + 1) % 3;
+        ws.classList.toggle("left-collapsed", paneStep === 1);
+        ws.classList.toggle("right-collapsed", paneStep === 2);
+      });
 
-      // Palette
+      document.getElementById("modeBeats").addEventListener("click", () => { state.payload.viewMode = "beats"; render(); persist("Beats view"); });
+      document.getElementById("modePage").addEventListener("click", () => { state.payload.viewMode = "page"; render(); persist("Page view"); });
+
       document.querySelectorAll(".swatch").forEach(b => b.addEventListener("click", () => {
         state.payload.palette = b.dataset.set; render(); persist("Palette updated");
       }));
 
-      // Fields
+      document.getElementById("chapterInput").addEventListener("input", e => { activeScene().chapter = e.target.value; render(); persist("Chapter saved"); });
+      document.getElementById("povInput").addEventListener("input", e => { activeScene().pov = e.target.value; persist("POV saved"); });
       document.getElementById("sceneTitle").addEventListener("input", e => { activeScene().title = e.target.value; render(); persist("Title saved"); });
-      document.getElementById("povInput").addEventListener("input", e => { activeScene().pov = e.target.value.trim(); persist("POV saved"); });
-      document.getElementById("tagsInput").addEventListener("change", e => { activeScene().tags = e.target.value.split(",").map(s => s.trim()).filter(Boolean); persist("Tags saved"); });
-      document.getElementById("budgetInput").addEventListener("input", e => { activeScene().budget = Math.max(50, Number(e.target.value) || 1200); render(); persist("Budget saved"); });
+      document.getElementById("synopsisInput").addEventListener("input", e => { activeScene().synopsis = e.target.value; persist("Synopsis saved"); });
 
       let timer = null;
       document.getElementById("sceneBody").addEventListener("input", e => {
@@ -696,9 +951,10 @@
       document.getElementById("newSceneBtn").addEventListener("click", () => {
         pushUndo();
         const id = makeId();
-        state.payload.scenes[id] = { id, title: `Scene ${state.payload.order.length + 1}`, pov: "", tags: [], budget: 1200, body: "", tombstone: false, updatedAt: new Date().toISOString() };
+        const currentChapter = activeScene().chapter || "The Letter";
+        state.payload.scenes[id] = { id, chapter: currentChapter, title: "New Scene", pov: "", budget: 1200, synopsis: "", body: "", tombstone: false };
         state.payload.order.push(id); state.payload.activeId = id;
-        render(); persist("Scene added");
+        render(); persist("Scene created");
       });
 
       document.getElementById("undoBtn").addEventListener("click", () => {
@@ -720,7 +976,7 @@
       document.getElementById("exportJsonBtn").addEventListener("click", () => { download("carbon-write-scene.json", JSON.stringify(state, null, 2), "application/json"); pulse("Exported .json"); });
       document.getElementById("exportMdBtn").addEventListener("click", () => {
         const sc = activeScene();
-        download(`${(sc.title || "scene").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.md`, `# ${sc.title}\n\n${sc.body}\n`, "text/markdown");
+        download(`${(sc.title || "scene").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.md`, `# ${sc.title}\n\n_${sc.synopsis || ""}_\n\n${sc.body}\n`, "text/markdown");
         pulse("Exported .md");
       });
 
