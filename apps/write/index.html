@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>write — Carbon Suite</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c0d10;
+      --surface: #15171c;
+      --surface-2: #1d2028;
+      --ink: #eef0f5;
+      --muted: #8c93a4;
+      --accent: #a688fa;
+      --accent-soft: rgba(166, 136, 250, 0.18);
+      --accent-ink: #120d22;
+      --line: rgba(255, 255, 255, 0.09);
+      --ok: #4ce0b3;
+      --radius: 24px;
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 0%, var(--accent-soft), transparent 48%),
+        var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      padding: 28px 20px 64px;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 20px; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .crumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .crumb:hover { color: var(--ink); }
+    h1 { margin: 4px 0 6px; font-size: 30px; letter-spacing: -0.03em; }
+    .sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill, input.search {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      border-radius: 999px;
+      padding: 8px 14px;
+      outline: none;
+    }
+    .pill { cursor: pointer; transition: background 150ms ease, border-color 150ms ease; }
+    .pill:hover { background: var(--surface-2); }
+    .pill.active { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+    input.search { min-width: 200px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      display: grid;
+      gap: 10px;
+      padding: 20px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+    .card:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.22); background: var(--surface-2); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .name { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+    .desc { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      padding-top: 4px;
+      border-top: 1px solid var(--line);
+    }
+    .status-ok { color: var(--ok); }
+    .panel {
+      padding: 18px 20px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .panel-copy { display: grid; gap: 3px; }
+    .panel-title { font-size: 13.5px; font-weight: 600; }
+    .panel-note { font-size: 12.5px; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <a class="crumb" href="../">← Carbon Suite</a>
+        <h1>write</h1>
+        <p class="sub">Local-first story rooms — drafting, pacing, and quarantined cuts.</p>
+      </div>
+      <div class="actions">
+        <button id="exportBundleBtn" class="pill" type="button">Export JSON</button>
+        <button id="importBundleBtn" class="pill" type="button">Import JSON</button>
+        <input id="bundleInput" type="file" accept="application/json" hidden />
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="Filter write tools">
+      <div class="pills" id="filters">
+        <button class="pill active" data-stage="all" type="button">All</button>
+        <button class="pill" data-stage="draft" type="button">Drafting</button>
+        <button class="pill" data-stage="structure" type="button">Structure</button>
+        <button class="pill" data-stage="archive" type="button">Archive</button>
+      </div>
+      <input id="searchInput" class="search" type="search" placeholder="Filter tools..." autocomplete="off" />
+    </section>
+
+    <main id="toolGrid" class="grid" aria-live="polite"></main>
+
+    <section class="panel">
+      <div class="panel-copy">
+        <span class="panel-title">Suite Storage Contract</span>
+        <span id="storageSummary" class="panel-note">Checking local keys…</span>
+      </div>
+      <span class="tag">relative ./ paths</span>
+    </section>
+  </div>
+
+  <script>
+    const FALLBACK_TOOLS = [
+      {
+        slug: "scene",
+        name: "scene",
+        stage: "draft",
+        storageKey: "write_scene_v01",
+        summary: "Draft prose, track POV tags and word budgets, and export .md snapshots."
+      },
+      {
+        slug: "beat",
+        name: "beat",
+        stage: "structure",
+        storageKey: "write_beat_v01",
+        summary: "Order setup, turn, and payoff cards with target lengths."
+      },
+      {
+        slug: "cut",
+        name: "cut",
+        stage: "archive",
+        storageKey: "write_cut_v01",
+        summary: "Quarantine trimmed lines and alternate endings with reason tags."
+      }
+    ];
+
+    const state = { tools: FALLBACK_TOOLS, stage: "all", query: "" };
+
+    function detectStorage(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return { present: false, label: "empty" };
+        const parsed = JSON.parse(raw);
+        const count = Array.isArray(parsed) ? parsed.length : Object.keys(parsed || {}).length;
+        return { present: true, label: `${count} saved` };
+      } catch {
+        return { present: false, label: "local" };
+      }
+    }
+
+    function render() {
+      const q = state.query.trim().toLowerCase();
+      const visible = state.tools.filter((t) => {
+        const stageMatch = state.stage === "all" || t.stage === state.stage;
+        const textMatch = !q || t.name.toLowerCase().includes(q) || t.summary.toLowerCase().includes(q);
+        return stageMatch && textMatch;
+      });
+
+      const grid = document.getElementById("toolGrid");
+      grid.innerHTML = visible.map((t) => {
+        const info = detectStorage(t.storageKey);
+        return `
+          <a class="card" href="./${encodeURIComponent(t.slug)}/">
+            <div class="card-top">
+              <span class="name">${t.name}</span>
+              <span class="tag">${t.stage}</span>
+            </div>
+            <p class="desc">${t.summary}</p>
+            <div class="meta">
+              <span>${t.storageKey}</span>
+              <span class="${info.present ? "status-ok" : ""}">${info.label}</span>
+            </div>
+          </a>
+        `;
+      }).join("") || `<p class="sub">No tools match that filter.</p>`;
+
+      const activeCount = state.tools.filter((t) => detectStorage(t.storageKey).present).length;
+      document.getElementById("storageSummary").textContent =
+        `${activeCount} of ${state.tools.length} tools have localStorage snapshots in this origin.`;
+    }
+
+    async function loadManifest() {
+      try {
+        const res = await fetch("./manifest.json", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.tools) && data.tools.length) {
+          state.tools = data.tools;
+        }
+      } catch {
+        // Keep fallback suite definitions when manifest.json is not yet present.
+      }
+    }
+
+    document.getElementById("filters").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-stage]");
+      if (!btn) return;
+      state.stage = btn.dataset.stage;
+      document.querySelectorAll("#filters .pill").forEach((p) => p.classList.toggle("active", p === btn));
+      render();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      state.query = e.target.value;
+      render();
+    });
+
+    document.getElementById("exportBundleBtn").addEventListener("click", () => {
+      const payload = {
+        suite: "carbon.write",
+        exportedAt: new Date().toISOString(),
+        keys: Object.fromEntries(
+          state.tools.map((t) => [t.storageKey, localStorage.getItem(t.storageKey) ?? null])
+        )
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "carbon-write-bundle.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    const bundleInput = document.getElementById("bundleInput");
+    document.getElementById("importBundleBtn").addEventListener("click", () => bundleInput.click());
+    bundleInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || typeof data.keys !== "object") return;
+        for (const [k, v] of Object.entries(data.keys)) {
+          if (typeof v === "string") localStorage.setItem(k, v);
+        }
+        render();
+      } catch {
+        // Ignore malformed JSON files.
+      }
+      bundleInput.value = "";
+    });
+
+    loadManifest().then(render);
+  </script>
+</body>
+</html>
