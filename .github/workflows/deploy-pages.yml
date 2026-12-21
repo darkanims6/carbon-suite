@@ -1,0 +1,73 @@
+name: Deploy Carbon Suite to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage Carbon Suite
+        run: |
+          rm -rf site
+          mkdir -p site
+
+          ITEMS=""
+          for dir in apps/*; do
+            [ -d "$dir" ] || continue
+            name="$(basename "$dir")"
+            [ "$name" = "_template" ] && continue
+            cp -R "$dir" "site/$name"
+            ITEMS="${ITEMS}<li><a href=\"./${name}/\">${name}</a></li>"
+          done
+
+          cat <<EOF > site/index.html
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width,initial-scale=1" />
+            <title>Carbon Suite</title>
+            <style>
+              :root { color-scheme: dark; --bg:#0c0d10; --surface:#15171c; --ink:#eef0f5; --muted:#8c93a4; --line:rgba(255,255,255,.1); }
+              body { margin:0; font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); display:grid; place-items:center; min-height:100vh; padding:24px; }
+              main { width:min(640px,100%); }
+              h1 { margin:0 0 8px; font-size:28px; letter-spacing:-.02em; }
+              p { margin:0 0 24px; color:var(--muted); line-height:1.5; }
+              ul { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
+              a { display:block; padding:14px 18px; border-radius:18px; background:var(--surface); border:1px solid var(--line); color:var(--ink); text-decoration:none; font-weight:600; }
+              a:hover { border-color:rgba(255,255,255,.28); }
+            </style>
+          </head>
+          <body>
+            <main>
+              <h1>Carbon Suite</h1>
+              <p>All your software needs in a clean UI, right inside the browser.</p>
+              <ul>${ITEMS}</ul>
+            </main>
+          </body>
+          </html>
+          EOF
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
