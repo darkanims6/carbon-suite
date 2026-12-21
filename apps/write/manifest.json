@@ -1,0 +1,27 @@
+{
+  "suite": "write",
+  "version": "0.1.0",
+  "tools": [
+    {
+      "slug": "scene",
+      "name": "scene",
+      "stage": "draft",
+      "storageKey": "write_scene_v01",
+      "summary": "Draft prose, track POV tags and word budgets, and export .md snapshots."
+    },
+    {
+      "slug": "beat",
+      "name": "beat",
+      "stage": "structure",
+      "storageKey": "write_beat_v01",
+      "summary": "Order setup, turn, and payoff cards with target lengths."
+    },
+    {
+      "slug": "cut",
+      "name": "cut",
+      "stage": "archive",
+      "storageKey": "write_cut_v01",
+      "summary": "Quarantine trimmed lines and alternate endings with reason tags."
+    }
+  ]
+}
