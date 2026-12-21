@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>type · carbon</title>
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --surface: #15171c;
+      --surface-2: #1d2028;
+      --surface-3: #252934;
+      --ink: #eef0f5;
+      --muted: #8c93a4;
+      --accent: #a688fa;
+      --accent-soft: rgba(166, 136, 250, 0.2);
+      --accent-ink: #120d22;
+      --conflict: #ff6b8b;
+      --support: #4ce0b3;
+      --derive: #78b7ff;
+      --line: rgba(255, 255, 255, 0.09);
+      --spring-expressive: cubic-bezier(0.2, 1.32, 0.32, 1);
+      --spring-tonal: cubic-bezier(0.22, 1.04, 0.36, 1);
+      --spring-crisp: cubic-bezier(0.2, 0, 0, 1);
+      --motion: var(--spring-expressive);
+      --motion-ms: 480ms;
+      --radius-sheet: 36px;
+      --radius-card: 22px;
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    [data-theme="mint"] {
+      --accent: #4ce0b3;
+      --accent-soft: rgba(76, 224, 179, 0.2);
+      --accent-ink: #072219;
+    }
+    [data-theme="rose"] {
+      --accent: #ff7aa2;
+      --accent-soft: rgba(255, 122, 162, 0.2);
+      --accent-ink: #290914;
+    }
+    [data-theme="mono"] {
+      --accent: #eef0f5;
+      --accent-soft: rgba(238, 240, 245, 0.18);
+      --accent-ink: #0c0d10;
+    }
+
+    [data-motion="tonal"] { --motion: var(--spring-tonal); --motion-ms: 360ms; }
+    [data-motion="crisp"] { --motion: var(--spring-crisp); --motion-ms: 210ms; }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 18%, var(--accent-soft), transparent 52%),
+        var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    #stage.panning { cursor: grabbing; }
+    #stage.linking { cursor: crosshair; }
+    #stage.sheet-open { pointer-events: none; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    #morphLayer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 45;
+      opacity: 0;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 25;
+    }
+    .topbar > * { pointer-events: auto; }
+
+    .brand-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(21, 23, 28, 0.72);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(18px);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .notice {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 107, 139, 0.16);
+      border: 1px solid rgba(255, 107, 139, 0.35);
+      color: #ffd6e0;
+      font-size: 11.5px;
+    }
+
+    .edge-pulse {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px) scale(0.92);
+      opacity: 0;
+      pointer-events: none;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(29, 32, 40, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      z-index: 60;
+      transition: opacity 180ms ease, transform var(--motion-ms) var(--motion);
+    }
+    .edge-pulse.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+
+    .dock {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: rgba(21, 23, 28, 0.86);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(22px) saturate(145%);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58);
+      z-index: 30;
+      max-width: calc(100vw - 24px);
+    }
+    .dock.compact { padding: 4px 7px; gap: 3px; }
+    .dock.compact .pill { height: 30px; padding: 0 10px; font-size: 11.5px; }
+
+    .dock-input {
+      width: 148px;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      padding: 8px 11px;
+      outline: none;
+      transition: width var(--motion-ms) var(--motion);
+    }
+    .dock-input:focus { width: 210px; }
+    .dock-input::placeholder { color: var(--muted); }
+
+    .pill {
+      border: 0;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      height: 35px;
+      padding: 0 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform var(--motion-ms) var(--motion), background 180ms ease, box-shadow 200ms ease;
+    }
+    .pill:hover { background: rgba(255, 255, 255, 0.11); transform: translateY(-1px); }
+    .pill:active { transform: scale(0.92); }
+    .pill.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+    .pill.active { background: var(--accent-soft); color: var(--ink); box-shadow: inset 0 0 0 1px var(--accent); }
+
+    .popover {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px) scale(0.94);
+      opacity: 0;
+      pointer-events: none;
+      display: grid;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 26px;
+      background: rgba(21, 23, 28, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(24px);
+      box-shadow: 0 22px 52px rgba(0, 0, 0, 0.65);
+      z-index: 35;
+      min-width: 270px;
+      transition: opacity 180ms ease, transform var(--motion-ms) var(--motion);
+    }
+    .popover.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0) scale(1); }
+    .pop-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted); }
+    .pop-group { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .swatch {
+      width: 20px; height: 20px; border-radius: 999px; border: 2px solid transparent; cursor: pointer;
+      transition: transform 220ms var(--motion);
+    }
+    .swatch.active { border-color: var(--ink); transform: scale(1.15); }
+
+    .sheet {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(690px, calc(100vw - 32px));
+      max-height: min(80vh, 740px);
+      transform: translate(-50%, -44%) scale(0.84);
+      opacity: 0;
+      pointer-events: none;
+      border-radius: var(--radius-sheet);
+      background: rgba(21, 23, 28, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(30px) saturate(155%);
+      box-shadow: 0 38px 96px rgba(0, 0, 0, 0.76);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 50;
+      transition: transform var(--motion-ms) var(--motion), opacity 220ms ease;
+    }
+    .sheet.open { transform: translate(-50%, -50%) scale(1); opacity: 1; pointer-events: auto; }
+    .sheet-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--line);
+    }
+    .title-field {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      outline: none;
+      user-select: text;
+    }
+    .sheet-body {
+      flex: 1;
+      overflow: auto;
+      padding: 16px 22px;
+      display: grid;
+      gap: 11px;
+      align-content: start;
+    }
+    @keyframes rowEnter {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .block-row {
+      border-radius: var(--radius-card);
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      padding: 11px 15px;
+      display: grid;
+      gap: 6px;
+      animation: rowEnter var(--motion-ms) var(--motion) both;
+      transition: border-color 180ms ease, background 180ms ease, transform var(--motion-ms) var(--motion);
+    }
+    .block-row.drag-over { border-color: var(--accent); transform: scale(1.01); }
+    .block-row:focus-within { border-color: var(--accent); background: var(--surface-3); }
+    .block-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .block-area {
+      width: 100%;
+      min-height: 46px;
+      border: 0;
+      resize: none;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      line-height: 1.58;
+      outline: none;
+      user-select: text;
+    }
+    .conflict-banner {
+      margin: 0 22px 10px;
+      padding: 10px 14px;
+      border-radius: 20px;
+      background: rgba(255, 107, 139, 0.14);
+      border: 1px solid rgba(255, 107, 139, 0.36);
+      font-size: 12px;
+      color: #ffd5df;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .conflict-banner.show { display: flex; }
+
+    .sheet-foot {
+      padding: 12px 22px 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .chip {
+      border: 0;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+      font-size: 11.5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 240ms var(--motion), background 160ms ease, color 160ms ease;
+    }
+    .chip:hover { color: var(--ink); background: rgba(255, 255, 255, 0.13); transform: translateY(-1px); }
+    .chip:active { transform: scale(0.93); }
+    .chip.contradicts { color: var(--conflict); background: rgba(255, 107, 139, 0.15); }
+    .chip.supports { color: var(--support); background: rgba(76, 224, 179, 0.15); }
+    .chip.derived_from { color: var(--derive); background: rgba(120, 183, 255, 0.15); }
+    .chip.mention { color: var(--ink); background: var(--accent-soft); border: 1px dashed var(--accent); }
+    .chip .x { opacity: 0.75; font-weight: 700; }
+    .chip .x:hover { opacity: 1; }
+
+    .suggest {
+      position: fixed;
+      width: 248px;
+      border-radius: 22px;
+      background: var(--surface-2);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.58);
+      padding: 6px;
+      display: none;
+      z-index: 65;
+    }
+    .suggest.open { display: grid; gap: 2px; animation: rowEnter 220ms var(--motion) both; }
+    .suggest button {
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      padding: 9px 12px;
+      border-radius: 15px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .suggest button:hover { background: var(--accent-soft); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sheet, .pill, .dock-input, .edge-pulse, .popover, .chip, .block-row { transition: none !important; animation: none !important; }
+      #morphLayer { display: none !important; }
+    }
+  </style>
+</head>
+<body data-theme="violet" data-motion="expressive">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <ul id="srVault" class="sr-only" aria-live="polite"></ul>
+
+  <header class="topbar">
+    <div class="brand-chip"><span class="brand-dot"></span><span>type · carbon</span></div>
+    <div id="coarseNotice" class="notice" hidden>Touch gestures are limited — best on desktop.</div>
+  </header>
+
+  <svg id="morphLayer" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <path id="morphPath" fill="rgba(166,136,250,0.22)" stroke="rgba(166,136,250,0.75)" stroke-width="1.5" />
+  </svg>
+
+  <div id="pulse" class="edge-pulse"></div>
+
+  <div id="tunePop" class="popover" role="dialog" aria-label="Expressive customizations">
+    <div class="pop-row">
+      <span>Palette</span>
+      <div class="pop-group">
+        <button class="swatch active" data-theme="violet" style="background:#a688fa" title="Violet"></button>
+        <button class="swatch" data-theme="mint" style="background:#4ce0b3" title="Monet Mint"></button>
+        <button class="swatch" data-theme="rose" style="background:#ff7aa2" title="Rose Tension"></button>
+        <button class="swatch" data-theme="mono" style="background:#eef0f5" title="Mono"></button>
+      </div>
+    </div>
+    <div class="pop-row">
+      <span>Motion</span>
+      <div class="pop-group">
+        <button class="chip active" data-motion="expressive">Spring</button>
+        <button class="chip" data-motion="tonal">Tonal</button>
+        <button class="chip" data-motion="crisp">Crisp</button>
+      </div>
+    </div>
+    <div class="pop-row">
+      <span>Surface</span>
+      <div class="pop-group">
+        <button id="toggleGridBtn" class="chip active">Grid</button>
+        <button id="toggleFlowBtn" class="chip active">Flow</button>
+        <button id="toggleDensityBtn" class="chip">Compact</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="moreMenu" class="popover" role="menu" aria-label="Vault actions">
+    <div class="pop-group">
+      <button id="importBtn" class="pill">Import</button>
+      <button id="exportJsonBtn" class="pill">Export</button>
+      <button id="mdExportBtn" class="pill">.md</button>
+      <button id="resetBtn" class="pill" style="color:var(--conflict)">Reset</button>
+    </div>
+  </div>
+
+  <nav class="dock" aria-label="type dock">
+    <input id="dockSearch" class="dock-input" placeholder="Search..." autocomplete="off" />
+    <button id="newBtn" class="pill primary">+ Note</button>
+    <button id="linkModeBtn" class="pill">Connect</button>
+    <button id="lensBtn" class="pill">All</button>
+    <button id="fitBtn" class="pill" title="Reset view">Fit</button>
+    <button id="tuneBtn" class="pill" aria-expanded="false" title="Theme & motion">Tune</button>
+    <button id="moreBtn" class="pill" aria-expanded="false" title="More actions">⋯</button>
+    <input id="importInput" type="file" accept="application/json" hidden />
+  </nav>
+
+  <article id="sheet" class="sheet" aria-label="Note editor">
+    <div class="sheet-top">
+      <input id="sheetTitle" class="title-field" placeholder="Untitled" />
+      <button id="stateCycleBtn" class="chip">spark</button>
+      <button id="addBlockBtn" class="chip">+ block</button>
+      <button id="closeSheetBtn" class="pill">Done</button>
+    </div>
+    <div id="conflictBanner" class="conflict-banner">
+      <span id="conflictText"></span>
+      <button id="resolveConflictBtn" class="chip" style="color:#fff;background:rgba(255,107,139,0.3)">Mark deprecated</button>
+    </div>
+    <div id="sheetBlocks" class="sheet-body"></div>
+    <div class="sheet-foot">
+      <div id="sheetLinks" class="chips"></div>
+      <div class="chips">
+        <button id="deleteBtn" class="chip" style="color:var(--conflict)">Delete</button>
+      </div>
+    </div>
+  </article>
+
+  <div id="suggest" class="suggest"></div>
+
+  <script>
+    const DB_NAME = "type_v01_vault";
+    const SCHEMA_VERSION = 1;
+    const RELS = ["ref", "supports", "derived_from", "contradicts"];
+    const STATES = ["spark", "canon", "tension", "deprecated"];
+    const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const $ = (id) => document.getElementById(id);
+    const uid = () => Math.random().toString(36).slice(2, 9);
+    const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const finite = (n, fallback = 0) => (Number.isFinite(n) ? n : fallback);
+
+    function pulse(msg) {
+      const el = $("pulse");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(pulse._t);
+      pulse._t = setTimeout(() => el.classList.remove("show"), 1700);
+    }
+
+    window.addEventListener("error", (e) => pulse(e.message || "Runtime error"));
+    window.addEventListener("unhandledrejection", (e) => pulse(e.reason?.message || "Async error"));
+
+    function openDB() {
+      return new Promise((res, rej) => {
+        const r = indexedDB.open(DB_NAME, 1);
+        r.onupgradeneeded = () => {
+          const db = r.result;
+          for (const [name, opts] of [
+            ["docs", { keyPath: "id" }],
+            ["blocks", { keyPath: "id" }],
+            ["edges", { keyPath: "id" }],
+            ["meta", { keyPath: "id" }]
+          ]) {
+            if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, opts);
+          }
+        };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    }
+
+    async function putRec(store, v) {
+      try {
+        const db = await openDB();
+        await new Promise((res, rej) => {
+          const tx = db.transaction(store, "readwrite");
+          tx.objectStore(store).put(v);
+          tx.oncomplete = res;
+          tx.onerror = () => rej(tx.error);
+        });
+      } catch (_) { pulse("Save failed"); }
+    }
+
+    async function putBatch(store, items) {
+      if (!items.length) return;
+      try {
+        const db = await openDB();
+        await new Promise((res, rej) => {
+          const tx = db.transaction(store, "readwrite");
+          const os = tx.objectStore(store);
+          for (const v of items) os.put(v);
+          tx.oncomplete = res;
+          tx.onerror = () => rej(tx.error);
+        });
+      } catch (_) { pulse("Save failed"); }
+    }
+
+    async function delBatch(store, keys) {
+      if (!keys.length) return;
+      try {
+        const db = await openDB();
+        await new Promise((res, rej) => {
+          const tx = db.transaction(store, "readwrite");
+          const os = tx.objectStore(store);
+          for (const k of keys) os.delete(k);
+          tx.oncomplete = res;
+          tx.onerror = () => rej(tx.error);
+        });
+      } catch (_) { pulse("Delete failed"); }
+    }
+
+    async function getAll(store) {
+      try {
+        const db = await openDB();
+        return await new Promise((res, rej) => {
+          const r = db.transaction(store, "readonly").objectStore(store).getAll();
+          r.onsuccess = () => res(r.result || []);
+          r.onerror = () => rej(r.error);
+        });
+      } catch (_) { pulse("Load failed"); return []; }
+    }
+
+    const vault = {
+      docs: new Map(),
+      blocks: new Map(),
+      edges: new Map(),
+      titleIndex: new Map(),
+      deletedTitles: new Set(),
+      outgoing: new Map(),
+      incoming: new Map(),
+      activeId: null,
+      focusIdx: -1,
+      hoverId: null,
+      hoverEdgeId: null,
+      query: "",
+      lens: "all",
+      connectArmed: false,
+      connectFrom: null,
+      connectPointer: null,
+      snapTargetId: null,
+      undoStacks: new Map(),
+      reindexTimers: new Map(),
+      suggestCtx: null,
+      version: 0,
+      syncedVersion: -1,
+      ui: { theme: "violet", motion: "expressive", grid: true, flow: true, compact: false }
+    };
+
+    const bodies = new Map();
+    const normTitle = (t) => String(t || "").trim().toLowerCase();
+
+    function applyUI() {
+      document.body.dataset.theme = vault.ui.theme;
+      document.body.dataset.motion = vault.ui.motion;
+      $("dockSearch").closest(".dock").classList.toggle("compact", !!vault.ui.compact);
+      $("toggleGridBtn").classList.toggle("active", !!vault.ui.grid);
+      $("toggleFlowBtn").classList.toggle("active", !!vault.ui.flow);
+      $("toggleDensityBtn").classList.toggle("active", !!vault.ui.compact);
+      document.querySelectorAll(".swatch").forEach(s => s.classList.toggle("active", s.dataset.theme === vault.ui.theme));
+      document.querySelectorAll("[data-motion]").forEach(b => {
+        if (b.tagName === "BUTTON") b.classList.toggle("active", b.dataset.motion === vault.ui.motion);
+      });
+    }
+
+    let uiSaveTimer;
+    function saveUI() {
+      clearTimeout(uiSaveTimer);
+      uiSaveTimer = setTimeout(() => {
+        putRec("meta", {
+          id: "ui",
+          cam: { x: cam.tx, y: cam.ty, zoom: cam.tzoom },
+          lens: vault.lens,
+          pref: vault.ui
+        });
+      }, 250);
+    }
+
+    async function persistTombstones() { await putRec("meta", { id: "tombstones", titles: [...vault.deletedTitles] }); }
+    function clearPendingTimers() { for (const t of vault.reindexTimers.values()) clearTimeout(t); vault.reindexTimers.clear(); }
+
+    function rebuildIndexes() {
+      vault.titleIndex.clear();
+      vault.outgoing.clear();
+      vault.incoming.clear();
+      for (const d of vault.docs.values()) {
+        vault.titleIndex.set(normTitle(d.title), d.id);
+        vault.outgoing.set(d.id, new Set());
+        vault.incoming.set(d.id, new Set());
+      }
+      for (const e of vault.edges.values()) {
+        if (!vault.docs.has(e.fromDoc) || !vault.docs.has(e.toDocId)) continue;
+        vault.outgoing.get(e.fromDoc).add(e.id);
+        vault.incoming.get(e.toDocId).add(e.id);
+      }
+      syncAccessibility();
+    }
+
+    function syncAccessibility() {
+      const docs = [...vault.docs.values()];
+      const edges = [...vault.edges.values()];
+      $("srVault").innerHTML = docs.map(d => {
+        const safeState = STATES.includes(d.state) ? d.state : "spark";
+        const deg = (vault.outgoing.get(d.id)?.size || 0) + (vault.incoming.get(d.id)?.size || 0);
+        return `<li>${esc(d.title)} (${esc(safeState)}, ${deg} links)</li>`;
+      }).join("");
+      void edges;
+    }
+
+    function docBlocks(docId) {
+      return [...vault.blocks.values()].filter(b => b.docId === docId).sort((a, b) => finite(a.order, 0) - finite(b.order, 0));
+    }
+    function nextOrder(docId) {
+      const list = docBlocks(docId);
+      return list.length ? finite(list[list.length - 1].order, 0) + 1000 : 1000;
+    }
+    function parseLinks(text) {
+      const out = [];
+      for (const m of text.matchAll(/\[\[([^\]|]+)(?:\|([a-z_]+))?\]\]/g)) {
+        out.push({ title: m[1].trim(), rel: RELS.includes(m[2]) ? m[2] : "ref" });
+      }
+      return out;
+    }
+
+    async function reindexBlock(block) {
+      if (!vault.blocks.has(block.id)) return;
+      const staleIds = [];
+      for (const [eid, e] of vault.edges.entries()) if (e.fromBlock === block.id) staleIds.push(eid);
+      for (const eid of staleIds) vault.edges.delete(eid);
+      await delBatch("edges", staleIds);
+
+      const newEdges = [];
+      for (const { title, rel } of parseLinks(block.text)) {
+        if (!title) continue;
+        const key = normTitle(title);
+        let toDocId = vault.titleIndex.get(key);
+        if (!toDocId) {
+          if (vault.deletedTitles.has(key)) continue;
+          const target = { id: uid(), title, state: "spark", updated: Date.now(), x: (Math.random()-0.5)*260, y: (Math.random()-0.5)*260 };
+          vault.docs.set(target.id, target); vault.titleIndex.set(key, target.id);
+          bodies.set(target.id, { x: target.x, y: target.y, vx: 0, vy: 0 });
+          await putRec("docs", target);
+          const seed = { id: uid(), docId: target.id, text: "", order: 1000 };
+          vault.blocks.set(seed.id, seed); await putRec("blocks", seed);
+          toDocId = target.id;
+        }
+        const edgeId = `${block.id}:${toDocId}:${rel}`;
+        const edge = { id: edgeId, fromBlock: block.id, fromDoc: block.docId, toDocId, rel };
+        vault.edges.set(edgeId, edge); newEdges.push(edge);
+      }
+      await putBatch("edges", newEdges);
+      vault.version++; rebuildIndexes();
+    }
+
+    function scheduleReindex(block) {
+      clearTimeout(vault.reindexTimers.get(block.id));
+      vault.reindexTimers.set(block.id, setTimeout(() => { vault.reindexTimers.delete(block.id); reindexBlock(block); }, 150));
+    }
+
+    function recordUndo(blockId, prevText) {
+      const stack = vault.undoStacks.get(blockId) || [];
+      if (stack[stack.length - 1] !== prevText) { stack.push(prevText); if (stack.length > 20) stack.shift(); vault.undoStacks.set(blockId, stack); }
+    }
+
+    function conflictingNeighbors(docId) {
+      const ids = new Set();
+      for (const eid of vault.outgoing.get(docId) || []) { const e = vault.edges.get(eid); if (e?.rel === "contradicts") ids.add(e.toDocId); }
+      for (const eid of vault.incoming.get(docId) || []) { const e = vault.edges.get(eid); if (e?.rel === "contradicts") ids.add(e.fromDoc); }
+      return [...ids].map(id => vault.docs.get(id)).filter(Boolean);
+    }
+
+    function unlinkedMentions(doc) {
+      const text = docBlocks(doc.id).map(b => b.text).join(" ");
+      const linked = new Set(parseLinks(text).map(x => normTitle(x.title)));
+      const hits = [];
+      for (const other of vault.docs.values()) {
+        if (other.id === doc.id) continue;
+        const t = normTitle(other.title);
+        if (t.length >= 3 && !linked.has(t) && new RegExp(`\\b${escRe(t)}\\b`, "i").test(text)) hits.push(other.title);
+      }
+      return hits;
+    }
+
+    function scoreDoc(d, q) {
+      const t = d.title.toLowerCase();
+      if (t === q) return 100;
+      if (t.startsWith(q)) return 50;
+      if (t.includes(q)) return 20;
+      const body = docBlocks(d.id).map(b => b.text.toLowerCase()).join(" ");
+      return body.includes(q) ? 5 : 0;
+    }
+
+    // Physics worker + fallback (S22 zeroed drag velocity)
+    let worker = null, workerIds = [];
+    try {
+      const code = `
+        let pos = new Float32Array(0), vel = new Float32Array(0), edges = [], pinned = -1;
+        function repulse(n, cell) {
+          if (n < 100) {
+            for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+              const dx = pos[j*2]-pos[i*2], dy = pos[j*2+1]-pos[i*2+1], d2 = dx*dx+dy*dy+95, f = 3800/d2, inv = 1/Math.sqrt(d2);
+              vel[i*2] -= dx*inv*f; vel[i*2+1] -= dy*inv*f; vel[j*2] += dx*inv*f; vel[j*2+1] += dy*inv*f;
+            }
+            return;
+          }
+          const grid = new Map();
+          for (let i = 0; i < n; i++) { const k = Math.floor(pos[i*2]/cell)+","+Math.floor(pos[i*2+1]/cell); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+          for (let i = 0; i < n; i++) {
+            const gx = Math.floor(pos[i*2]/cell), gy = Math.floor(pos[i*2+1]/cell);
+            for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+              const bucket = grid.get((gx+ox)+","+(gy+oy)); if (!bucket) continue;
+              for (const j of bucket) {
+                if (j <= i) continue;
+                const dx = pos[j*2]-pos[i*2], dy = pos[j*2+1]-pos[i*2+1], d2 = dx*dx+dy*dy+95;
+                if (d2 > cell*cell*4) continue;
+                const f = 3800/d2, inv = 1/Math.sqrt(d2);
+                vel[i*2] -= dx*inv*f; vel[i*2+1] -= dy*inv*f; vel[j*2] += dx*inv*f; vel[j*2+1] += dy*inv*f;
+              }
+            }
+          }
+        }
+        self.onmessage = (e) => {
+          const d = e.data;
+          if (d.type === "sync") { pos = new Float32Array(d.initPos); vel = new Float32Array(d.count*2); edges = d.edges; }
+          else if (d.type === "pin") { pinned = d.index; if (pinned >= 0 && pinned*2+1 < pos.length) { pos[pinned*2] = d.x; pos[pinned*2+1] = d.y; vel[pinned*2] = 0; vel[pinned*2+1] = 0; } }
+          else if (d.type === "step") {
+            const n = pos.length/2;
+            for (let i = 0; i < n; i++) { vel[i*2] += -pos[i*2]*0.0022; vel[i*2+1] += -pos[i*2+1]*0.0022; }
+            repulse(n, 260);
+            for (const [a, b, rest] of edges) {
+              if (a === b) continue;
+              const dx = pos[b*2]-pos[a*2], dy = pos[b*2+1]-pos[a*2+1], dist = Math.hypot(dx, dy) || 1, f = (dist-rest)*0.018;
+              vel[a*2] += (dx/dist)*f; vel[a*2+1] += (dy/dist)*f; vel[b*2] -= (dx/dist)*f; vel[b*2+1] -= (dy/dist)*f;
+            }
+            for (let i = 0; i < n; i++) {
+              if (i === pinned) { vel[i*2] = 0; vel[i*2+1] = 0; continue; }
+              vel[i*2] *= 0.86; vel[i*2+1] *= 0.86; pos[i*2] += vel[i*2]; pos[i*2+1] += vel[i*2+1];
+            }
+            self.postMessage({ type: "frame", pos }, [pos.buffer.slice(0)]);
+          }
+        };
+      `;
+      worker = new Worker(URL.createObjectURL(new Blob([code], { type: "application/javascript" })));
+      worker.onmessage = (ev) => {
+        if (ev.data.type !== "frame") return;
+        const pos = new Float32Array(ev.data.pos);
+        for (let i = 0; i < workerIds.length && i*2+1 < pos.length; i++) {
+          const id = workerIds[i], b = bodies.get(id);
+          if (b && id !== dragId && Number.isFinite(pos[i*2]) && Number.isFinite(pos[i*2+1])) { b.x = pos[i*2]; b.y = pos[i*2+1]; }
+        }
+      };
+    } catch (_) { worker = null; }
+
+    function syncWorkerIfDirty() {
+      if (vault.syncedVersion === vault.version) return;
+      vault.syncedVersion = vault.version;
+      const ids = [...vault.docs.keys()];
+      workerIds = ids;
+      const idx = new Map(ids.map((id, i) => [id, i]));
+      const edges = [...vault.edges.values()].filter(e => idx.has(e.fromDoc) && idx.has(e.toDocId) && e.fromDoc !== e.toDocId)
+        .map(e => [idx.get(e.fromDoc), idx.get(e.toDocId), e.rel === "contradicts" ? 215 : 135]);
+      const initPos = new Float32Array(ids.length * 2);
+      ids.forEach((id, i) => {
+        if (!bodies.has(id)) {
+          const d = vault.docs.get(id), a = (i / Math.max(1, ids.length)) * Math.PI * 2;
+          bodies.set(id, { x: finite(d?.x, Math.cos(a)*150), y: finite(d?.y, Math.sin(a)*150), vx: 0, vy: 0 });
+        }
+        const b = bodies.get(id);
+        initPos[i*2] = finite(b.x, 0); initPos[i*2+1] = finite(b.y, 0);
+      });
+      worker?.postMessage({ type: "sync", count: ids.length, initPos, edges });
+    }
+
+    function stepFallbackMainThread() {
+      const docs = [...vault.docs.values()];
+      for (let i = 0; i < docs.length; i++) {
+        const a = bodies.get(docs[i].id); if (!a) continue;
+        a.vx += -a.x*0.0022; a.vy += -a.y*0.0022;
+        for (let j = i + 1; j < docs.length; j++) {
+          const b = bodies.get(docs[j].id); if (!b) continue;
+          const dx = b.x-a.x, dy = b.y-a.y, d2 = dx*dx+dy*dy+95, f = 3800/d2, inv = 1/Math.sqrt(d2);
+          a.vx -= dx*inv*f; a.vy -= dy*inv*f; b.vx += dx*inv*f; b.vy += dy*inv*f;
+        }
+      }
+      for (const e of vault.edges.values()) {
+        if (e.fromDoc === e.toDocId) continue;
+        const a = bodies.get(e.fromDoc), b = bodies.get(e.toDocId); if (!a || !b) continue;
+        const dx = b.x-a.x, dy = b.y-a.y, dist = Math.hypot(dx, dy) || 1, f = (dist-(e.rel==="contradicts"?215:135))*0.018;
+        a.vx += (dx/dist)*f; a.vy += (dy/dist)*f; b.vx -= (dx/dist)*f; b.vy -= (dy/dist)*f;
+      }
+      for (const d of docs) {
+        const b = bodies.get(d.id); if (!b) continue;
+        if (d.id === dragId) { b.vx = 0; b.vy = 0; continue; }
+        b.vx *= 0.86; b.vy *= 0.86; b.x += b.vx; b.y += b.vy;
+      }
+    }
+
+    const canvas = $("stage"), ctx = canvas.getContext("2d");
+    const cam = { x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tzoom: 1 };
+    let dragId = null, panning = false, panOrigin = { x: 0, y: 0 }, clock = 0;
+
+    function toWorld(sx, sy) { return { x: (sx - canvas.clientWidth/2 - cam.x) / cam.zoom, y: (sy - canvas.clientHeight/2 - cam.y) / cam.zoom }; }
+    function toScreen(wx, wy) { return { x: wx*cam.zoom + cam.x + canvas.clientWidth/2, y: wy*cam.zoom + cam.y + canvas.clientHeight/2 }; }
+    function edgeColor(rel) { return rel==="contradicts"?"#ff6b8b":rel==="supports"?"#4ce0b3":rel==="derived_from"?"#78b7ff":"#a688fa"; }
+    function accentHex() { return vault.ui.theme==="mint"?"#4ce0b3":vault.ui.theme==="rose"?"#ff7aa2":vault.ui.theme==="mono"?"#eef0f5":"#a688fa"; }
+
+    function traceShape(c, x, y, r, shape, phase) {
+      c.beginPath();
+      if (shape === "canon") {
+        for (let i = 0; i <= 32; i++) {
+          const a = (i/32)*Math.PI*2, ca = Math.cos(a), sa = Math.sin(a);
+          const px = x+Math.sign(ca)*Math.pow(Math.abs(ca),0.62)*r*1.08, py = y+Math.sign(sa)*Math.pow(Math.abs(sa),0.62)*r*1.08;
+          i === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
+        }
+        c.closePath();
+      } else if (shape === "tension") {
+        for (let i = 0; i <= 48; i++) {
+          const a = (i/48)*Math.PI*2, rad = r*(0.94+0.18*Math.cos(4*a+phase));
+          const px = x+Math.cos(a)*rad, py = y+Math.sin(a)*rad;
+          i === 0 ? c.moveTo(px, py) : c.lineTo(px, py);
+        }
+        c.closePath();
+      } else c.arc(x, y, r, 0, Math.PI*2);
+    }
+
+    function morphBetween(fromPt, toRect) {
+      if (REDUCED_MOTION || vault.ui.motion === "crisp") return;
+      const svg = $("morphLayer"), path = $("morphPath"), w = innerWidth, h = innerHeight;
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const d0 = `M ${fromPt.x-24} ${fromPt.y} Q ${fromPt.x} ${fromPt.y-24} ${fromPt.x+24} ${fromPt.y} Q ${fromPt.x} ${fromPt.y+24} ${fromPt.x-24} ${fromPt.y} Z`;
+      const { left: x, top: y, width: rw, height: rh } = toRect;
+      const d1 = `M ${x+30} ${y} L ${x+rw-30} ${y} Q ${x+rw} ${y} ${x+rw} ${y+30} L ${x+rw} ${y+rh-30} Q ${x+rw} ${y+rh} ${x+rw-30} ${y+rh} L ${x+30} ${y+rh} Q ${x} ${y+rh} ${x} ${y+rh-30} L ${x} ${y+30} Q ${x} ${y} ${x+30} ${y} Z`;
+      path.setAttribute("d", d0); svg.style.opacity = "1";
+      path.animate([{ d: d0 }, { d: d1 }], { duration: 420, easing: "cubic-bezier(0.2, 1.18, 0.3, 1)" });
+      svg.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 460 }).onfinish = () => { svg.style.opacity = "0"; };
+    }
+
+    function distToSegment(px, py, ax, ay, bx, by) {
+      const vx = bx-ax, vy = by-ay, l2 = vx*vx+vy*vy || 1, t = Math.max(0, Math.min(1, ((px-ax)*vx+(py-ay)*vy)/l2));
+      return Math.hypot(px-(ax+t*vx), py-(ay+t*vy));
+    }
+
+    function draw() {
+      try {
+        const sheetOpen = $("sheet").classList.contains("open");
+        if (document.hidden) { requestAnimationFrame(draw); return; }
+        const dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight;
+        if (canvas.width !== Math.floor(w*dpr) || canvas.height !== Math.floor(h*dpr)) { canvas.width = Math.floor(w*dpr); canvas.height = Math.floor(h*dpr); }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        syncWorkerIfDirty();
+        if (worker) worker.postMessage({ type: "step" }); else stepFallbackMainThread();
+
+        const snap = REDUCED_MOTION || vault.ui.motion === "crisp";
+        const k = vault.ui.motion === "expressive" ? 0.17 : 0.13;
+        if (snap) { cam.x = cam.tx; cam.y = cam.ty; cam.zoom = cam.tzoom; }
+        else { cam.x += (cam.tx-cam.x)*k; cam.y += (cam.ty-cam.y)*k; cam.zoom += (cam.tzoom-cam.zoom)*k; }
+        clock += 0.025;
+
+        const docs = [...vault.docs.values()], edges = [...vault.edges.values()].filter(e => e.fromDoc !== e.toDocId);
+        const topLeft = toWorld(-140, -140), botRight = toWorld(w+140, h+140);
+        const inView = (p) => p && p.x >= topLeft.x && p.x <= botRight.x && p.y >= topLeft.y && p.y <= botRight.y;
+
+        let ego = null;
+        if (vault.lens === "ego" && vault.activeId) {
+          ego = new Set([vault.activeId]);
+          for (const eid of vault.outgoing.get(vault.activeId) || []) ego.add(vault.edges.get(eid)?.toDocId);
+          for (const eid of vault.incoming.get(vault.activeId) || []) ego.add(vault.edges.get(eid)?.fromDoc);
+        }
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+        ctx.translate(w/2 + cam.x, h/2 + cam.y);
+        ctx.scale(cam.zoom, cam.zoom);
+
+        if (vault.ui.grid) {
+          ctx.fillStyle = "rgba(255,255,255,0.08)";
+          const step = 64, gx0 = Math.floor(topLeft.x/step)*step, gy0 = Math.floor(topLeft.y/step)*step;
+          for (let gx = gx0; gx < botRight.x; gx += step) for (let gy = gy0; gy < botRight.y; gy += step) ctx.fillRect(gx-1, gy-1, 2, 2);
+        }
+
+        const focus = vault.hoverId || vault.activeId, acc = accentHex();
+        for (const e of edges) {
+          const a = bodies.get(e.fromDoc), b = bodies.get(e.toDocId);
+          if (!a || !b || (!inView(a) && !inView(b))) continue;
+          if (ego && (!ego.has(e.fromDoc) || !ego.has(e.toDocId))) continue;
+          const isHover = e.id === vault.hoverEdgeId, hot = isHover || (focus && (e.fromDoc === focus || e.toDocId === focus)), col = edgeColor(e.rel);
+          ctx.strokeStyle = col; ctx.globalAlpha = hot ? 0.94 : 0.22; ctx.lineWidth = isHover ? 3.4 : hot ? 2.3 : 1.25;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          if (hot && vault.ui.flow && !REDUCED_MOTION) {
+            const t = (clock*0.58) % 1;
+            ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(a.x+(b.x-a.x)*t, a.y+(b.y-a.y)*t, 3.8, 0, Math.PI*2); ctx.fill();
+          }
+        }
+
+        if (vault.connectFrom && vault.connectPointer) {
+          const a = bodies.get(vault.connectFrom), p = toWorld(vault.connectPointer.x, vault.connectPointer.y);
+          const snapNode = vault.snapTargetId ? bodies.get(vault.snapTargetId) : null, end = snapNode || p;
+          if (a) {
+            ctx.globalAlpha = 0.88; ctx.setLineDash([6, 6]); ctx.strokeStyle = snapNode ? "#4ce0b3" : acc; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(end.x, end.y); ctx.stroke(); ctx.setLineDash([]);
+          }
+        }
+
+        const q = vault.query.trim().toLowerCase();
+        for (let i = 0; i < docs.length; i++) {
+          const d = docs[i], b = bodies.get(d.id); if (!b || !inView(b)) continue;
+          const edgeTension = conflictingNeighbors(d.id).length > 0, shape = d.state;
+          const deg = (vault.outgoing.get(d.id)?.size || 0) + (vault.incoming.get(d.id)?.size || 0);
+          const r = 13 + Math.min(12, deg*2.2), active = d.id === vault.activeId, hover = d.id === vault.hoverId, kbd = i === vault.focusIdx;
+          let alpha = d.state === "deprecated" ? 0.35 : 1;
+          if (ego && !ego.has(d.id)) alpha = 0.14;
+          if (vault.lens === "tensions" && !edgeTension && d.state !== "tension") alpha = 0.16;
+          if (q && scoreDoc(d, q) === 0) alpha = Math.min(alpha, 0.2);
+
+          ctx.globalAlpha = alpha;
+          if (edgeTension || active || hover || kbd) {
+            traceShape(ctx, b.x, b.y, r + 9 + (hover ? 2 : 0), edgeTension ? "tension" : shape, clock);
+            ctx.fillStyle = edgeTension ? "rgba(255,107,139,0.22)" : "rgba(255,255,255,0.12)";
+            ctx.fill();
+          }
+          traceShape(ctx, b.x, b.y, r, shape, clock);
+          ctx.fillStyle = d.state === "tension" ? "#ff6b8b" : d.state === "canon" ? "#4ce0b3" : active ? acc : "#e2e6f0";
+          ctx.fill();
+
+          if (active || hover || kbd || (cam.zoom > 0.45 && !sheetOpen) || cam.zoom > 0.7) {
+            ctx.font = `${active ? 700 : 500} 13px system-ui, -apple-system, sans-serif`;
+            ctx.fillStyle = active || hover ? "#ffffff" : "rgba(238,240,245,0.86)";
+            ctx.textAlign = "center";
+            ctx.fillText(d.title, b.x, b.y + r + 18);
+          }
+        }
+        ctx.globalAlpha = 1; ctx.restore();
+      } catch (_) { pulse("Render error"); }
+      requestAnimationFrame(draw);
+    }
+
+    let dragBlockId = null, titleEditOriginal = null;
+
+    function openNote(id, fromScreen = null) {
+      vault.activeId = id; const doc = vault.docs.get(id); if (!doc) return;
+      const sheet = $("sheet"); if (fromScreen) morphBetween(fromScreen, sheet.getBoundingClientRect());
+      $("sheetTitle").value = doc.title; $("stateCycleBtn").textContent = doc.state; renderSheet(doc);
+      sheet.classList.add("open"); canvas.classList.add("sheet-open");
+    }
+    function closeNote(explicitId = null) {
+      const id = explicitId ?? vault.activeId, sheet = $("sheet");
+      if (id && bodies.get(id) && sheet.classList.contains("open")) morphBetween(sheet.getBoundingClientRect(), toScreen(bodies.get(id).x, bodies.get(id).y));
+      sheet.classList.remove("open"); canvas.classList.remove("sheet-open"); $("suggest").classList.remove("open"); vault.suggestCtx = null;
+    }
+    function buildBlockRow(b, index) {
+      const row = document.createElement("div"); row.className = "block-row"; row.draggable = true; row.dataset.dragBlock = b.id;
+      row.style.animationDelay = `${Math.min(index, 6) * 35}ms`;
+      row.innerHTML = `<div class="block-meta"><span>⋮⋮ #${index+1} ^${b.id}</span><span>${esc(String(b.order))}</span></div><textarea class="block-area" data-bid="${b.id}" placeholder="Write... [[Title|supports]] or [[Title|contradicts]]">${esc(b.text)}</textarea>`;
+      return row;
+    }
+    function renderSheet(doc) {
+      if (!doc) return;
+      const blocks = docBlocks(doc.id), list = $("sheetBlocks"); list.innerHTML = "";
+      blocks.forEach((b, i) => list.appendChild(buildBlockRow(b, i)));
+      const conflicts = conflictingNeighbors(doc.id);
+      $("conflictBanner").classList.toggle("show", conflicts.length > 0);
+      if (conflicts.length) $("conflictText").textContent = `Tension with ${conflicts.map(c => c.title).join(", ")}`;
+      const mentions = unlinkedMentions(doc);
+      const inc = [...(vault.incoming.get(doc.id) || [])].map(id => vault.edges.get(id)).filter(Boolean);
+      const out = [...(vault.outgoing.get(doc.id) || [])].map(id => vault.edges.get(id)).filter(Boolean);
+      $("sheetLinks").innerHTML = [
+        ...mentions.map(t => `<button class="chip mention" data-promote="${esc(t)}">+ link ${esc(t)}</button>`),
+        ...inc.map(e => `<button class="chip ${e.rel}" data-jump="${e.fromDoc}">← ${esc(vault.docs.get(e.fromDoc)?.title || "")} · ${e.rel}<span class="x" data-rm-edge="${e.id}">×</span></button>`),
+        ...out.map(e => `<button class="chip ${e.rel}" data-jump="${e.toDocId}">→ ${esc(vault.docs.get(e.toDocId)?.title || "")} · ${e.rel}<span class="x" data-rm-edge="${e.id}">×</span></button>`)
+      ].join("");
+    }
+
+    function hitNode(sx, sy, pad = 28) { const p = toWorld(sx, sy); for (const d of vault.docs.values()) { const b = bodies.get(d.id); if (b && Math.hypot(b.x-p.x, b.y-p.y) < pad/cam.zoom) return d.id; } return null; }
+    function hitEdge(sx, sy) { const p = toWorld(sx, sy); for (const e of vault.edges.values()) { const a = bodies.get(e.fromDoc), b = bodies.get(e.toDocId); if (a && b && distToSegment(p.x, p.y, a.x, a.y, b.x, b.y) < 10/cam.zoom) return e.id; } return null; }
+    function clearPointerInteraction() { dragId = null; panning = false; vault.connectFrom = null; vault.connectPointer = null; vault.snapTargetId = null; canvas.classList.remove("panning", "linking"); worker?.postMessage({ type: "pin", index: -1 }); }
+
+    function closePopovers() {
+      $("moreMenu").classList.remove("open"); $("tunePop").classList.remove("open");
+      $("moreBtn").setAttribute("aria-expanded", "false"); $("tuneBtn").setAttribute("aria-expanded", "false");
+    }
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#moreMenu") && !e.target.closest("#moreBtn") && !e.target.closest("#tunePop") && !e.target.closest("#tuneBtn")) closePopovers();
+    });
+
+    $("tuneBtn").onclick = () => { const open = !$("tunePop").classList.contains("open"); closePopovers(); $("tunePop").classList.toggle("open", open); $("tuneBtn").setAttribute("aria-expanded", String(open)); };
+    $("moreBtn").onclick = () => { const open = !$("moreMenu").classList.contains("open"); closePopovers(); $("moreMenu").classList.toggle("open", open); $("moreBtn").setAttribute("aria-expanded", String(open)); };
+
+    document.querySelectorAll(".swatch").forEach(s => s.onclick = () => { vault.ui.theme = s.dataset.theme; applyUI(); saveUI(); });
+    document.querySelectorAll("#tunePop [data-motion]").forEach(b => b.onclick = () => { vault.ui.motion = b.dataset.motion; applyUI(); saveUI(); });
+    $("toggleGridBtn").onclick = () => { vault.ui.grid = !vault.ui.grid; applyUI(); saveUI(); };
+    $("toggleFlowBtn").onclick = () => { vault.ui.flow = !vault.ui.flow; applyUI(); saveUI(); };
+    $("toggleDensityBtn").onclick = () => { vault.ui.compact = !vault.ui.compact; applyUI(); saveUI(); };
+
+    canvas.addEventListener("contextmenu", async e => {
+      e.preventDefault(); const eid = hitEdge(e.clientX, e.clientY), edge = eid && vault.edges.get(eid); if (!edge) return;
+      vault.edges.delete(eid); await delBatch("edges", [eid]);
+      edge.rel = RELS[(RELS.indexOf(edge.rel)+1)%RELS.length]; edge.id = `${edge.fromBlock}:${edge.toDocId}:${edge.rel}`;
+      vault.edges.set(edge.id, edge); await putRec("edges", edge); vault.version++; rebuildIndexes(); pulse(`Link → ${edge.rel}`);
+    });
+
+    canvas.addEventListener("pointerdown", e => {
+      closePopovers(); if ($("sheet").classList.contains("open") || e.button === 2) return;
+      const hit = hitNode(e.clientX, e.clientY);
+      if (vault.connectArmed && hit) { vault.connectArmed = false; $("linkModeBtn").classList.remove("active"); vault.connectFrom = hit; vault.connectPointer = { x: e.clientX, y: e.clientY }; canvas.classList.add("linking"); return; }
+      if (e.shiftKey && hit) { vault.connectFrom = hit; vault.connectPointer = { x: e.clientX, y: e.clientY }; canvas.classList.add("linking"); return; }
+      if (hit) { syncWorkerIfDirty(); dragId = hit; vault.activeId = hit; canvas._down = { x: e.clientX, y: e.clientY }; }
+      else { panning = true; panOrigin = { x: e.clientX-cam.tx, y: e.clientY-cam.ty }; canvas.classList.add("panning"); }
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (vault.connectFrom) { vault.connectPointer = { x: e.clientX, y: e.clientY }; const snap = hitNode(e.clientX, e.clientY, 44); vault.snapTargetId = snap && snap !== vault.connectFrom ? snap : null; vault.hoverId = vault.snapTargetId; return; }
+      if (dragId) {
+        const p = toWorld(e.clientX, e.clientY), b = bodies.get(dragId); if (!b) return;
+        b.x = finite(p.x, b.x); b.y = finite(p.y, b.y);
+        const idx = workerIds.indexOf(dragId);
+        if (idx >= 0) worker?.postMessage({ type: "pin", index: idx, x: b.x, y: b.y });
+        return;
+      }
+      if (panning) { cam.tx = e.clientX-panOrigin.x; cam.ty = e.clientY-panOrigin.y; saveUI(); return; }
+      vault.hoverId = hitNode(e.clientX, e.clientY); vault.hoverEdgeId = vault.hoverId ? null : hitEdge(e.clientX, e.clientY);
+    });
+
+    window.addEventListener("pointerup", async e => {
+      if (vault.connectFrom) {
+        const target = vault.snapTargetId || hitNode(e.clientX, e.clientY);
+        if (target && target !== vault.connectFrom) {
+          const src = vault.docs.get(vault.connectFrom), dst = vault.docs.get(target);
+          const blk = docBlocks(src.id)[0] || { id: uid(), docId: src.id, text: "", order: 1000 };
+          recordUndo(blk.id, blk.text); blk.text = (blk.text ? blk.text+" " : "") + `[[${dst.title}|supports]]`;
+          vault.blocks.set(blk.id, blk); await putRec("blocks", blk); await reindexBlock(blk); pulse(`Connected ${src.title} → ${dst.title}`);
+        }
+        clearPointerInteraction(); return;
+      }
+      if (dragId) {
+        const moved = canvas._down && Math.hypot(e.clientX-canvas._down.x, e.clientY-canvas._down.y) < 6;
+        const doc = vault.docs.get(dragId), b = bodies.get(dragId);
+        if (doc && b) { doc.x = finite(b.x, 0); doc.y = finite(b.y, 0); await putRec("docs", doc); }
+        if (moved && !$("sheet").classList.contains("open")) openNote(dragId, { x: e.clientX, y: e.clientY });
+      }
+      clearPointerInteraction();
+    });
+
+    window.addEventListener("pointercancel", clearPointerInteraction);
+    canvas.addEventListener("wheel", e => { e.preventDefault(); cam.tzoom = Math.max(0.35, Math.min(2.4, cam.tzoom*(e.deltaY>0?0.92:1.08))); saveUI(); }, { passive: false });
+
+    $("sheetBlocks").addEventListener("dragstart", e => { dragBlockId = e.target.closest("[data-drag-block]")?.dataset.dragBlock || null; if (dragBlockId) { e.dataTransfer.setData("text/plain", dragBlockId); e.dataTransfer.effectAllowed = "move"; } });
+    $("sheetBlocks").addEventListener("dragover", e => { e.preventDefault(); document.querySelectorAll(".block-row").forEach(r => r.classList.remove("drag-over")); e.target.closest("[data-drag-block]")?.classList.add("drag-over"); });
+    $("sheetBlocks").addEventListener("drop", async e => {
+      e.preventDefault(); const targetRow = e.target.closest("[data-drag-block]"); document.querySelectorAll(".block-row").forEach(r => r.classList.remove("drag-over"));
+      if (!dragBlockId || !targetRow || targetRow.dataset.dragBlock === dragBlockId) return;
+      const doc = vault.docs.get(vault.activeId), list = docBlocks(doc.id).filter(b => b.id !== dragBlockId);
+      const idx = list.findIndex(b => b.id === targetRow.dataset.dragBlock), prev = finite(list[idx-1]?.order, 0), next = finite(list[idx]?.order, prev+2000);
+      const blk = vault.blocks.get(dragBlockId); blk.order = (prev+next)/2; await putRec("blocks", blk); dragBlockId = null; renderSheet(doc);
+    });
+
+    $("sheetBlocks").addEventListener("keydown", async e => {
+      const ta = e.target.closest(".block-area"); if (!ta) return; const bid = ta.dataset.bid;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+        const stack = vault.undoStacks.get(bid);
+        if (stack?.length) { e.preventDefault(); const prevText = stack.pop(), b = vault.blocks.get(bid); if (!b) return; b.text = prevText; ta.value = prevText; await putRec("blocks", b); await reindexBlock(b); pulse("Undid block edit"); }
+      }
+    });
+
+    $("suggest").addEventListener("click", async ev => {
+      const btn = ev.target.closest("[data-pick]"), ctxSug = vault.suggestCtx; if (!btn || !ctxSug) return;
+      const b = vault.blocks.get(ctxSug.bid), ta = $("sheetBlocks").querySelector(`textarea[data-bid="${ctxSug.bid}"]`); if (!b || !ta) return;
+      const replaced = `[[${btn.dataset.pick}${ctxSug.relSuffix}]]`, head = b.text.slice(0, ctxSug.caret).replace(/\[\[[^\]|]*(\|[^\]]*)?$/, () => replaced);
+      b.text = head + b.text.slice(ctxSug.caret); ta.value = b.text; ta.focus(); ta.setSelectionRange(head.length, head.length);
+      $("suggest").classList.remove("open"); vault.suggestCtx = null; await putRec("blocks", b); await reindexBlock(b);
+    });
+
+    $("sheetBlocks").addEventListener("input", async e => {
+      const ta = e.target.closest(".block-area"); if (!ta) return; const bid = ta.dataset.bid, b = vault.blocks.get(bid); if (!b) return;
+      const caret = ta.selectionStart ?? b.text.length; recordUndo(bid, b.text); b.text = ta.value; await putRec("blocks", b); scheduleReindex(b);
+      const m = b.text.slice(0, caret).match(/\[\[([^\]|]*)(\|[^\]]*)?$/), sug = $("suggest");
+      if (m) {
+        const q = m[1].toLowerCase(), relSuffix = m[2] || "";
+        const hits = [...vault.docs.values()].filter(d => d.id !== b.docId && !vault.deletedTitles.has(normTitle(d.title)) && d.title.toLowerCase().includes(q)).slice(0, 5);
+        const r = ta.getBoundingClientRect(); sug.style.left = `${Math.min(innerWidth-264, r.left)}px`; sug.style.top = `${Math.min(innerHeight-190, r.bottom+6)}px`;
+        sug.innerHTML = hits.map(d => `<button data-pick="${esc(d.title)}">[[${esc(d.title)}${esc(relSuffix)}]]</button>`).join("");
+        sug.classList.toggle("open", hits.length > 0); vault.suggestCtx = hits.length ? { bid, caret, relSuffix } : null;
+      } else { sug.classList.remove("open"); vault.suggestCtx = null; }
+    });
+
+    $("sheetLinks").onclick = async e => {
+      const rmEdge = e.target.dataset.rmEdge;
+      if (rmEdge) {
+        e.stopPropagation(); const edge = vault.edges.get(rmEdge); if (!edge) return;
+        const srcBlk = vault.blocks.get(edge.fromBlock), dstDoc = vault.docs.get(edge.toDocId);
+        if (srcBlk && dstDoc) { recordUndo(srcBlk.id, srcBlk.text); srcBlk.text = srcBlk.text.replace(new RegExp(`\\[\\[${escRe(dstDoc.title)}(?:\\|[^\\]]*)?\\]\\]`, "gi"), () => "").trim(); await putRec("blocks", srcBlk); await reindexBlock(srcBlk); }
+        renderSheet(vault.docs.get(vault.activeId)); return;
+      }
+      const promote = e.target.dataset.promote, jump = e.target.dataset.jump;
+      if (jump) return openNote(jump);
+      if (promote) { const doc = vault.docs.get(vault.activeId), blk = docBlocks(doc.id)[0]; if (blk) { recordUndo(blk.id, blk.text); blk.text = blk.text.replace(new RegExp(`\\b${escRe(promote)}\\b`, "i"), () => `[[${promote}|ref]]`); await putRec("blocks", blk); await reindexBlock(blk); renderSheet(doc); pulse(`Promoted ${promote}`); } }
+    };
+
+    let titleTimer;
+    $("sheetTitle").addEventListener("focus", () => { titleEditOriginal = vault.docs.get(vault.activeId)?.title ?? null; });
+    $("sheetTitle").addEventListener("blur", () => { setTimeout(() => { titleEditOriginal = null; }, 300); });
+    $("sheetTitle").oninput = e => {
+      const doc = vault.docs.get(vault.activeId); if (!doc) return;
+      if (titleEditOriginal == null) titleEditOriginal = doc.title;
+      const oldTitle = titleEditOriginal, nextTitle = e.target.value.trim() || "Untitled";
+      doc.title = nextTitle; doc.updated = Date.now();
+      const nextKey = normTitle(nextTitle); if (vault.deletedTitles.has(nextKey)) { vault.deletedTitles.delete(nextKey); persistTombstones(); }
+      rebuildIndexes(); clearTimeout(titleTimer);
+      titleTimer = setTimeout(async () => {
+        const affected = [], re = new RegExp(`\\[\\[${escRe(oldTitle)}(?=\\||\\]\\])`, "gi");
+        for (const b of vault.blocks.values()) if (re.test(b.text)) { b.text = b.text.replace(re, () => `[[${nextTitle}`); affected.push(b); }
+        await putBatch("blocks", affected); for (const b of affected) await reindexBlock(b); await putRec("docs", doc); titleEditOriginal = nextTitle;
+      }, 200);
+    };
+
+    $("stateCycleBtn").onclick = async () => { const doc = vault.docs.get(vault.activeId); if (!doc) return; doc.state = STATES[(STATES.indexOf(doc.state)+1)%STATES.length]; $("stateCycleBtn").textContent = doc.state; await putRec("docs", doc); syncAccessibility(); };
+    $("addBlockBtn").onclick = async () => { const doc = vault.docs.get(vault.activeId); if (!doc) return; const blocks = docBlocks(doc.id), b = { id: uid(), docId: doc.id, text: "", order: nextOrder(doc.id) }; vault.blocks.set(b.id, b); await putRec("blocks", b); const row = buildBlockRow(b, blocks.length); $("sheetBlocks").appendChild(row); row.querySelector("textarea").focus(); };
+    $("resolveConflictBtn").onclick = async () => { const conflicts = conflictingNeighbors(vault.activeId); if (!conflicts.length) return; conflicts[0].state = "deprecated"; await putRec("docs", conflicts[0]); renderSheet(vault.docs.get(vault.activeId)); pulse(`Marked ${conflicts[0].title} deprecated`); };
+    $("newBtn").onclick = async () => { const title = `Untitled ${vault.docs.size+1}`, key = normTitle(title); if (vault.deletedTitles.has(key)) { vault.deletedTitles.delete(key); await persistTombstones(); } const doc = { id: uid(), title, state: "spark", updated: Date.now(), x: (Math.random()-0.5)*180, y: (Math.random()-0.5)*180 }, blk = { id: uid(), docId: doc.id, text: "", order: 1000 }; vault.docs.set(doc.id, doc); vault.blocks.set(blk.id, blk); bodies.set(doc.id, { x: doc.x, y: doc.y, vx: 0, vy: 0 }); vault.version++; rebuildIndexes(); await putRec("docs", doc); await putRec("blocks", blk); openNote(doc.id, { x: innerWidth/2, y: innerHeight-60 }); };
+    $("linkModeBtn").onclick = () => { if (vault.activeId) { vault.connectFrom = vault.activeId; vault.connectPointer = { x: innerWidth/2, y: innerHeight/2 }; canvas.classList.add("linking"); pulse("Click another node to link"); } else { vault.connectArmed = !vault.connectArmed; $("linkModeBtn").classList.toggle("active", vault.connectArmed); pulse(vault.connectArmed ? "Click source node" : "Connect cancelled"); } };
+    $("lensBtn").onclick = () => { const order = ["all", "tensions", "ego"]; vault.lens = order[(order.indexOf(vault.lens)+1)%order.length]; $("lensBtn").textContent = vault.lens[0].toUpperCase()+vault.lens.slice(1); $("lensBtn").classList.toggle("active", vault.lens !== "all"); saveUI(); };
+
+    function downloadBlob(content, mime, filename) { const url = URL.createObjectURL(new Blob([content], { type: mime })); const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+    $("exportJsonBtn").onclick = () => { const docs = [...vault.docs.values()].map(d => { const b = bodies.get(d.id); return { ...d, x: finite(b?.x ?? d.x, 0), y: finite(b?.y ?? d.y, 0) }; }); downloadBlob(JSON.stringify({ schema: SCHEMA_VERSION, docs, blocks: [...vault.blocks.values()], edges: [...vault.edges.values()], tombstones: [...vault.deletedTitles], exportedAt: new Date().toISOString() }, null, 2), "application/json", "type-vault.json"); };
+    $("importBtn").onclick = () => $("importInput").click();
+    $("importInput").onchange = async e => {
+      const f = e.target.files?.[0]; if (!f) return; let data; try { data = JSON.parse(await f.text()); } catch (_) { return pulse("Invalid JSON"); }
+      if (!Array.isArray(data.docs) || !Array.isArray(data.blocks)) return pulse("Invalid vault JSON");
+      if (vault.docs.size && !confirm(`Replace ${vault.docs.size} notes with imported vault?`)) return;
+      clearPendingTimers(); closeNote(vault.activeId); vault.activeId = null; vault.focusIdx = -1;
+      vault.docs.clear(); vault.blocks.clear(); vault.edges.clear(); bodies.clear(); vault.undoStacks.clear();
+      vault.deletedTitles = new Set((data.tombstones || []).map(normTitle).filter(Boolean));
+      for (const d of data.docs) { const safeState = STATES.includes(d.state) ? d.state : "spark", doc = { ...d, state: safeState, x: finite(d.x, 0), y: finite(d.y, 0) }; vault.docs.set(doc.id, doc); bodies.set(doc.id, { x: doc.x, y: doc.y, vx: 0, vy: 0 }); }
+      for (const b of data.blocks) vault.blocks.set(b.id, { ...b, order: typeof b.order === "string" ? (b.order.charCodeAt(0)-96)*1000 : finite(b.order, 1000) });
+      for (const ed of data.edges || []) vault.edges.set(ed.id, { ...ed, toDocId: ed.toDocId || ed.toDoc });
+      await putBatch("docs", [...vault.docs.values()]); await putBatch("blocks", [...vault.blocks.values()]); await putBatch("edges", [...vault.edges.values()]); await persistTombstones();
+      vault.version++; rebuildIndexes(); closePopovers(); pulse(`Imported ${data.docs.length} notes`);
+    };
+    $("mdExportBtn").onclick = () => { const lines = []; for (const d of vault.docs.values()) { lines.push(`# ${d.title}\n`); for (const b of docBlocks(d.id)) { const hasEdge = [...vault.edges.values()].some(e => e.fromBlock === b.id); lines.push(`${b.text}${hasEdge ? ` ^${b.id}` : ""}\n`); } lines.push("---\n"); } downloadBlob(lines.join("\n"), "text/markdown", "type-vault.md"); };
+    $("resetBtn").onclick = async () => { if (!confirm("Clear entire vault and reload?")) return; clearPendingTimers(); try { const db = await openDB(); await new Promise((res, rej) => { const tx = db.transaction(["docs","blocks","edges","meta"], "readwrite"); for (const s of ["docs","blocks","edges","meta"]) tx.objectStore(s).clear(); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); } catch (_) {} location.reload(); };
+    $("fitBtn").onclick = () => { cam.tx = 0; cam.ty = 0; cam.tzoom = 1; saveUI(); };
+    $("closeSheetBtn").onclick = () => closeNote();
+    $("dockSearch").oninput = e => { vault.query = e.target.value; };
+    $("dockSearch").onkeydown = e => {
+      if (e.key === "Enter" && vault.query.trim()) {
+        const q = vault.query.trim().toLowerCase();
+        const ranked = [...vault.docs.values()].map(d => ({ d, s: scoreDoc(d, q) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
+        const hit = ranked[0]?.d;
+        if (hit) { const b = bodies.get(hit.id); if (b) { cam.tx = -b.x*cam.zoom; cam.ty = -b.y*cam.zoom; } openNote(hit.id); }
+      }
+    };
+
+    $("deleteBtn").onclick = async () => {
+      const id = vault.activeId; if (!id) return; const doc = vault.docs.get(id);
+      if (!confirm(`Delete "${doc?.title || "this note"}" and all its blocks?`)) return;
+      closeNote(id); vault.activeId = null; vault.focusIdx = -1;
+      if (doc) { vault.deletedTitles.add(normTitle(doc.title)); await persistTombstones(); }
+      vault.docs.delete(id); bodies.delete(id); vault.version++; await delBatch("docs", [id]);
+      const delBlocks = [...vault.blocks.values()].filter(b => b.docId === id).map(b => b.id);
+      for (const bid of delBlocks) { clearTimeout(vault.reindexTimers.get(bid)); vault.reindexTimers.delete(bid); vault.blocks.delete(bid); }
+      await delBatch("blocks", delBlocks);
+      const delEdges = [...vault.edges.values()].filter(e => e.fromDoc === id || e.toDocId === id).map(e => e.id);
+      for (const eid of delEdges) vault.edges.delete(eid); await delBatch("edges", delEdges);
+      if (doc) {
+        const scrubRe = new RegExp(`\\[\\[${escRe(doc.title)}(?:\\|[^\\]]*)?\\]\\]`, "gi"), affected = [];
+        for (const b of vault.blocks.values()) { const next = b.text.replace(scrubRe, () => "").trim(); if (next !== b.text) { b.text = next; affected.push(b); } }
+        await putBatch("blocks", affected); for (const b of affected) await reindexBlock(b);
+      }
+      rebuildIndexes(); pulse("Deleted note & scrubbed links");
+    };
+
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape") { closeNote(); clearPointerInteraction(); closePopovers(); return; }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("dockSearch").focus(); return; }
+      if ($("sheet").classList.contains("open") || document.activeElement === $("dockSearch")) return;
+      const ids = [...vault.docs.keys()]; if (!ids.length) return;
+      if (e.key === "Tab") { e.preventDefault(); vault.focusIdx = (vault.focusIdx+1)%ids.length; vault.activeId = ids[vault.focusIdx]; }
+      if (e.key === "Enter" && vault.focusIdx >= 0) { const id = ids[vault.focusIdx]; if (e.shiftKey) { vault.connectFrom = id; vault.connectPointer = { x: innerWidth/2, y: innerHeight/2 }; canvas.classList.add("linking"); } else openNote(id); }
+    });
+
+    (async function boot() {
+      if (window.matchMedia("(pointer: coarse)").matches) $("coarseNotice").hidden = false;
+      const [docs, blocks, edges, meta] = await Promise.all([getAll("docs"), getAll("blocks"), getAll("edges"), getAll("meta")]);
+      const tombRec = meta.find(m => m.id === "tombstones");
+      if (Array.isArray(tombRec?.titles)) vault.deletedTitles = new Set(tombRec.titles.map(normTitle).filter(Boolean));
+      const uiRec = meta.find(m => m.id === "ui");
+      if (uiRec?.pref) vault.ui = { ...vault.ui, ...uiRec.pref };
+      if (uiRec?.cam) { cam.x = cam.tx = finite(uiRec.cam.x, 0); cam.y = cam.ty = finite(uiRec.cam.y, 0); cam.zoom = cam.tzoom = Math.max(0.35, Math.min(2.4, finite(uiRec.cam.zoom, 1))); }
+      if (uiRec?.lens && ["all", "tensions", "ego"].includes(uiRec.lens)) { vault.lens = uiRec.lens; $("lensBtn").textContent = vault.lens[0].toUpperCase()+vault.lens.slice(1); $("lensBtn").classList.toggle("active", vault.lens !== "all"); }
+      applyUI();
+
+      if (!docs.length) {
+        const seedDocs = [{ id: "d1", title: "Welcome", state: "canon", updated: 2, x: -75, y: 0 }, { id: "d2", title: "Linking", state: "spark", updated: 1, x: 75, y: 0 }];
+        const seedBlocks = [{ id: "b1", docId: "d1", text: "Use [[Linking|supports]] to connect notes. Right-click an edge to cycle relation.", order: 1000 }, { id: "b2", docId: "d2", text: "Type [[ to autocomplete notes or [[Title|contradicts]] to flag tension.", order: 1000 }];
+        for (const d of seedDocs) { vault.docs.set(d.id, d); bodies.set(d.id, { x: d.x, y: d.y, vx: 0, vy: 0 }); }
+        for (const b of seedBlocks) vault.blocks.set(b.id, b);
+        await putBatch("docs", seedDocs); await putBatch("blocks", seedBlocks); for (const b of seedBlocks) await reindexBlock(b);
+      } else {
+        for (const d of docs) { const x = finite(d.x, (Math.random()-0.5)*220), y = finite(d.y, (Math.random()-0.5)*220); vault.docs.set(d.id, { ...d, x, y }); bodies.set(d.id, { x, y, vx: 0, vy: 0 }); }
+        for (const b of blocks) { if (typeof b.order === "string") b.order = (b.order.charCodeAt(0)-96)*1000; vault.blocks.set(b.id, b); }
+        for (const e of edges) { const toDocId = e.toDocId || e.toDoc; vault.edges.set(e.id, { ...e, toDocId }); }
+        rebuildIndexes();
+      }
+      vault.version++; draw();
+    })();
+  </script>
+</body>
+</html>
